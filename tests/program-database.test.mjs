@@ -36,6 +36,26 @@ test('program RLS separates coaches, finance viewers, owner and outsiders',async
   await as(db,coach);assert.equal((await db.query('select * from public.program_students')).rows.length,0);assert.equal((await db.query(`update public.program_evaluations set notes='Denied' returning *`)).rows.length,0);await assert.rejects(db.exec(`insert into public.program_feedback(site_id,ratings) values('${site}',array[0,0,0,0])`));
   await db.exec('reset role;set role anon;');for(const t of ['program_students','program_evaluations','program_assessments','program_feedback','program_members'])await assert.rejects(db.query(`select * from public.${t}`));
 }finally{await db.close();}});
+test('short form migration preserves old records, validates new answers and limits editing',async()=>{const db=await setup();try{
+  await as(db,owner);const site=(await db.query('select id from public.program_sites limit 1')).rows[0].id;
+  const student=(await db.query(`insert into public.program_students(name,participant_code,site_id) values('Test student','T-1','${site}') returning id`)).rows[0].id;
+  const old=JSON.stringify({ratings:Array(12).fill(2),examples:Array(12).fill('')});
+  await db.query(`insert into public.program_assessments(site_id,student_id,kind,assessed_on,payload) values($1,$2,'pre','2026-11-01',$3)`,[site,student,old]);
+  await db.exec(`insert into public.program_feedback(site_id,ratings,comment) values('${site}',array[4,3,2,1],'Previous comment')`);
+  await db.exec('reset role');const migration=await readFile(new URL('../supabase/program-short-forms-setup.sql',import.meta.url),'utf8');await db.exec(migration);await db.exec(migration);
+  await as(db,coach);assert.equal((await db.query('select * from public.program_short_survey_questions')).rows.length,4);
+  assert.equal((await db.query(`update public.program_short_survey_questions set statement='No access' returning *`)).rows.length,0);
+  const next=JSON.stringify({form_version:2,questions:['One?','Two?','Three?','Four?'],ratings:[0,1,0,1],examples:['','','','']});
+  await db.query(`insert into public.program_assessments(site_id,student_id,kind,assessed_on,payload) values($1,$2,'post','2026-11-02',$3)`,[site,student,next]);
+  const invalid=JSON.stringify({form_version:2,questions:['One?','Two?','Three?','Four?'],ratings:[0,1,2,1],examples:['','','','']});
+  await assert.rejects(db.query(`insert into public.program_assessments(site_id,student_id,kind,assessed_on,payload) values($1,$2,'post','2026-11-02',$3)`,[site,student,invalid]));
+  await db.exec(`insert into public.program_feedback(site_id,ratings,form_version) values('${site}',array[1,1,0,1],2)`);
+  await assert.rejects(db.exec(`insert into public.program_feedback(site_id,ratings,form_version) values('${site}',array[1,1,2,1],2)`));
+  const saved=(await db.query('select payload from public.program_assessments order by assessed_on')).rows;assert.deepEqual(saved[0].payload,JSON.parse(old));assert.deepEqual(saved[1].payload,JSON.parse(next));
+  const feedback=(await db.query('select form_version,comment from public.program_feedback order by form_version')).rows;assert.equal(feedback[0].comment,'Previous comment');assert.deepEqual(feedback.map(x=>x.form_version),[1,2]);
+  await as(db,owner);assert.equal((await db.query(`update public.program_short_survey_questions set statement='Edited question?' where position=1 returning *`)).rows.length,1);
+  await as(db,outsider);assert.equal((await db.query('select * from public.program_short_survey_questions')).rows.length,0);
+}finally{await db.close();}});
 test('private JSD import preserves entries and reruns without overwriting edits',{skip:!process.env.PRIVATE_PROGRAM_IMPORT},async()=>{const db=await setup();try{
   const dir=process.env.PRIVATE_PROGRAM_IMPORT,sql=await readFile(`${dir}/import-jsd-private.sql`,'utf8'),expected=JSON.parse(await readFile(`${dir}/jsd-import-private.json`,'utf8'));await db.exec(sql);await db.exec(sql);
   const students=(await db.query('select * from public.program_students')).rows,entries=(await db.query('select * from public.program_evaluations')).rows;
