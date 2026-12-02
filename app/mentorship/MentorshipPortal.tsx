@@ -121,12 +121,15 @@ export default function MentorshipPortal() {
   const [showRecurringMeeting, setShowRecurringMeeting] = useState(false);
   const [showStudentForm, setShowStudentForm] = useState(false);
   const [showLoginHelp, setShowLoginHelp] = useState(false);
+  const [passwordSetupUser, setPasswordSetupUser] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const setupToken = ["invite", "recovery"].includes(hash.get("type") || "") ? hash.get("access_token") : null;
     const client = getMentorshipClient();
     let mounted = true;
     // A fresh browser has no session to restore. Never leave that person on a
@@ -134,8 +137,13 @@ export default function MentorshipPortal() {
     const readyFallback = window.setTimeout(() => {
       if (mounted) setReady(true);
     }, 600);
-    const { data: listener } = client.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
+      if (nextSession && (event === "PASSWORD_RECOVERY" || (setupToken && nextSession.access_token === setupToken))) {
+        window.sessionStorage.setItem("fom-mentorship-password-setup", nextSession.user.id);
+        setPasswordSetupUser(nextSession.user.id);
+      }
+      if (event === "SIGNED_OUT") { window.sessionStorage.removeItem("fom-mentorship-password-setup"); setPasswordSetupUser(null); }
       setSession(nextSession);
       setReady(true);
       if (!nextSession) {
@@ -148,6 +156,10 @@ export default function MentorshipPortal() {
     });
     void client.auth.getSession().then(({ data: result }) => {
       if (!mounted) return;
+      if (result.session && ((setupToken && result.session.access_token === setupToken) || window.sessionStorage.getItem("fom-mentorship-password-setup") === result.session.user.id)) {
+        window.sessionStorage.setItem("fom-mentorship-password-setup", result.session.user.id);
+        setPasswordSetupUser(result.session.user.id);
+      }
       setSession(result.session);
       setReady(true);
     }).catch(() => {
@@ -518,6 +530,7 @@ export default function MentorshipPortal() {
 
   if (!ready) return <main className={styles.loading}><p>Opening mentorship workspace…</p></main>;
   if (!session) return <SignInPanel error={error} onError={setError} onHelp={showLoginHelp} setHelp={setShowLoginHelp} />;
+  if (passwordSetupUser === session.user.id) return <PasswordSetup onComplete={() => { window.sessionStorage.removeItem("fom-mentorship-password-setup"); setPasswordSetupUser(null); }} />;
   if (loading && !data) return <main className={styles.loading}><p>Loading your workspace…</p></main>;
   if (!data) return <SetupState error={error} onRetry={() => void load()} onSignOut={() => void signOut()} />;
 
@@ -593,6 +606,25 @@ export default function MentorshipPortal() {
     {showStudentForm && <Modal title="Add a student" onClose={() => setShowStudentForm(false)}><form className={styles.form} onSubmit={createStudent}><label>Student name<input required name="full_name" autoComplete="name" /></label><label>School<input required name="school" /></label><label>Grade<input required name="grade" placeholder="Example: 8th grade" /></label><label>Guardian name<input name="guardian_name" /></label><label>Guardian phone<input name="guardian_phone" type="tel" /></label><label>Guardian email<input name="guardian_email" type="email" /></label><button className={styles.primaryButton} disabled={saving}>{saving ? "Saving…" : "Add student"}</button></form></Modal>}
     {showRecurringMeeting && <RecurringMeetingModal students={workspaceData.students} saving={saving} onClose={() => setShowRecurringMeeting(false)} onSubmit={createRecurringMeetings} />}
   </div>;
+}
+
+function PasswordSetup({ onComplete }: { onComplete: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const password = String(fields.get("password") || "");
+    if (password.length < 8) { setError("Choose a password with at least 8 characters."); return; }
+    if (password !== fields.get("confirm")) { setError("The passwords do not match. Please try again."); return; }
+    setBusy(true); setError("");
+    try {
+      const { error: issue } = await getMentorshipClient().auth.updateUser({ password });
+      if (issue) throw issue;
+      onComplete();
+    } catch (issue) { setError(errorText(issue)); } finally { setBusy(false); }
+  }
+  return <main className={styles.loginPage}><section className={styles.loginCard}><p>MENTORSHIP ACCESS</p><h1>Choose your password</h1><span>Create a password for your mentorship account. Keep it private.</span>{error && <div className={styles.error} role="alert">{error}</div>}<form className={styles.form} onSubmit={save}><label>New password<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label><label>Confirm password<input name="confirm" type="password" autoComplete="new-password" minLength={8} required /></label><button className={styles.primaryButton} disabled={busy}>{busy ? "Saving…" : "Save password"}</button></form></section></main>;
 }
 
 function PortalPicker({ profile, onChoose, onSignOut }: { profile: Profile; onChoose: (mode: PortalMode) => void; onSignOut: () => void }) {
@@ -781,11 +813,32 @@ function ApplicationsView({ data, onRefresh, setError, setNotice }: { data: Work
 function SetupView({ data, onRefresh, setError, setNotice }: { data: WorkspaceData; onRefresh: () => Promise<void>; setError: (message: string) => void; setNotice: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [inviteRole, setInviteRole] = useState<"mentor" | "mentee">("mentor");
+  const [resetStudentId, setResetStudentId] = useState("");
+  const [resetLink, setResetLink] = useState<{name:string; url:string} | null>(null);
   const mentors = data.team.filter((person) => person.role === "admin" || person.role === "mentor");
   const activeStudents = data.students.filter((student) => student.active);
   const pendingAccessStudents = activeStudents.filter((student) => !student.account_id);
   const assignmentFor = (studentId: string) => data.assignments.find((assignment) => assignment.student_id === studentId) || null;
   const mentorName = (mentorId: string | null | undefined) => data.team.find((person) => person.user_id === mentorId)?.display_name || "Not paired";
+
+  async function createMenteeReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const student = activeStudents.find((person) => person.id === resetStudentId && person.account_id);
+    if (!student) { setError("Choose a mentee with an existing portal account."); return; }
+    if (!window.confirm(`Create a private password reset link for ${student.full_name}? Share it only with this mentee or their authorized guardian.`)) return;
+    setBusy(true); setError(""); setResetLink(null);
+    try {
+      const { data: result, error: issue } = await getMentorshipClient().functions.invoke("reset-mentorship-password", { body: { student_id: student.id } });
+      if (issue) {
+        let detail = "The reset service could not create a link. Please try again.";
+        if (issue.context instanceof Response) { const body = await issue.context.json().catch(() => null); if (typeof body?.error === "string") detail = body.error; }
+        throw new Error(detail);
+      }
+      const url = (result as { reset_url?: string } | null)?.reset_url;
+      if (!url) throw new Error("The reset service did not return a link. Contact the site administrator.");
+      setResetLink({ name: student.full_name, url });
+    } catch (issue) { setError(errorText(issue)); } finally { setBusy(false); }
+  }
 
   async function addParticipant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -925,6 +978,15 @@ function SetupView({ data, onRefresh, setError, setNotice }: { data: WorkspaceDa
           <button className={styles.secondaryButton} disabled={busy || !mentors.length || !activeStudents.length}>Save pairing</button>
         </form>
       </section>
+    </section>
+    <section className={styles.listSection}>
+      <div className={styles.sectionTitle}><div><p>MENTEE ACCESS</p><h2>Reset a mentee password</h2></div></div>
+      <p className={styles.setupHelp}>Create a private, one-time link and share it directly with the selected mentee or their authorized guardian. No email is sent automatically.</p>
+      <form className={styles.setupForm} onSubmit={createMenteeReset}>
+        <label>Mentee<select required value={resetStudentId} onChange={(event) => { setResetStudentId(event.target.value); setResetLink(null); }}><option value="">Select a mentee with an account</option>{activeStudents.filter((student) => student.account_id).map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}</select></label>
+        <button className={styles.secondaryButton} disabled={busy || !resetStudentId}>{busy ? "Creating link…" : "Create password reset link"}</button>
+      </form>
+      {resetLink && <div className={styles.notice} role="status"><strong>Private reset link for {resetLink.name}</strong><p>Share only with {resetLink.name} or their authorized guardian. The link can be used to access this account, so do not post it publicly or open it yourself. It expires and can only be used once.</p><label>Reset link<textarea readOnly rows={3} value={resetLink.url} onFocus={(event) => event.currentTarget.select()} /></label><button type="button" onClick={() => setResetLink(null)}>Hide link</button></div>}
     </section>
     <section className={styles.listSection}>
       <div className={styles.sectionTitle}><div><p>MENTOR ACCESS</p><h2>Current mentor accounts</h2></div><span className={styles.quietNote}>Removing access keeps past meeting records intact.</span></div>
