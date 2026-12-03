@@ -29,6 +29,8 @@ import {
 import { fullCurriculum } from "./curriculum-data";
 import { RecurringMeetingModal, StudentDashboard } from "./MentorshipDashboardViews";
 import { MeetingHome, MeetingRoom, CurriculumBrowser } from "./MeetingExperience";
+import MenteeCenter, { StudentPlanSummary } from "./MenteeCenter";
+import { StudentGpaSummary } from "./StudentAcademics";
 import styles from "./mentorship.module.css";
 
 type View = "today" | "meetings" | "students" | "curriculum" | "reports" | "applications" | "setup";
@@ -192,13 +194,13 @@ export default function MentorshipPortal() {
       if (!profileData?.active) throw new Error("Your mentorship account is not active yet. Contact Future of Music for access.");
       const profile = profileData as Profile;
 
-      const curriculumRequest = client
+      const curriculumRequest = profile.role === "mentee" ? Promise.resolve({ data: [], error: null }) : client
         .from("mentorship_curriculum")
         .select("id,track,meeting_number,title,start_prompt,discussion_questions,activity,resources,action_item,published")
         .eq("published", true)
         .order("track")
         .order("meeting_number");
-      const cohortsRequest = client
+      const cohortsRequest = profile.role === "mentee" ? Promise.resolve({ data: [], error: null }) : client
         .from("mentorship_cohorts")
         .select("id,title,starts_on,ends_on,active")
         .order("starts_on", { ascending: false });
@@ -211,6 +213,7 @@ export default function MentorshipPortal() {
       let applications: MentorshipApplication[] = [];
       let team: Profile[] = [profile];
       let privateNotes: PrivateMeetingNote[] = [];
+      let latestMeetingGoal: { text: string; when: string } | null = null;
       const isProgramLead = profile.role === "admin";
 
       if (isProgramLead) {
@@ -262,17 +265,20 @@ export default function MentorshipPortal() {
         students = studentData ? [studentData as Student] : [];
         const studentId = studentData?.id;
         if (studentId) {
-          const [meetingsResult, gradesResult, goalsResult, assignmentResult] = await Promise.all([
-            client.from("mentorship_meetings").select("id,mentor_id,cohort_id,meeting_at,duration_minutes,duration_seconds,location,shared_notes,status,recurrence_id,recurrence_label,created_at,updated_at,meeting_students:mentorship_meeting_students(id,student_id,attendance,personal_notes,goal,progress,student:mentorship_students(id,account_id,full_name,school,grade,guardian_name,guardian_email,guardian_phone,active,created_at))").order("meeting_at", { ascending: false }),
+          const [meetingsResult, gradesResult, goalsResult, assignmentResult, meetingGoalResult] = await Promise.all([
+            client.from("mentorship_meetings").select("id,mentor_id,meeting_at,duration_minutes,location,status,meeting_students:mentorship_meeting_students!inner(student_id)").eq("meeting_students.student_id", studentId).eq("status", "scheduled").gte("meeting_at", new Date().toISOString()).order("meeting_at").limit(1),
             client.from("mentorship_grades").select("id,student_id,subject,letter_grade,percentage,missing_assignments,reported_on").eq("student_id", studentId).order("reported_on", { ascending: false }),
             client.from("mentorship_goals").select("id,student_id,title,detail,status,target_date,updated_at").eq("student_id", studentId).order("updated_at", { ascending: false }),
             client.from("mentorship_assignments").select("id,mentor_id,student_id,cohort_id,cohort:mentorship_cohorts(id,title,starts_on,ends_on,active)").eq("student_id", studentId),
+            client.from("mentorship_meeting_students").select("goal,meeting:mentorship_meetings!inner(meeting_at,status)").eq("student_id", studentId).eq("meeting.status", "complete").neq("goal", ""),
           ]);
-          for (const result of [meetingsResult, gradesResult, goalsResult, assignmentResult]) if (result.error) throw result.error;
+          for (const result of [meetingsResult, gradesResult, goalsResult, assignmentResult, meetingGoalResult]) if (result.error) throw result.error;
           meetings = meetingRows(meetingsResult.data);
           grades = (gradesResult.data || []) as Grade[];
           goals = (goalsResult.data || []) as Goal[];
           assignments = relationshipRows(assignmentResult.data);
+          const goalRows = (meetingGoalResult.data || []) as unknown as { goal: string; meeting: { meeting_at: string } | null }[];
+          latestMeetingGoal = goalRows.filter((entry) => entry.goal?.trim() && entry.meeting?.meeting_at).map((entry) => ({ text: entry.goal.trim(), when: entry.meeting!.meeting_at })).sort((a,b) => b.when.localeCompare(a.when))[0] || null;
         }
       }
 
@@ -297,9 +303,10 @@ export default function MentorshipPortal() {
         meetings,
         grades,
         goals,
-        curriculum: ((curriculumResult.data?.length || 0) >= fullCurriculum.length ? curriculumResult.data : fullCurriculum) as CurriculumItem[],
+        curriculum: (profile.role === "mentee" ? [] : (curriculumResult.data?.length || 0) >= fullCurriculum.length ? curriculumResult.data : fullCurriculum) as CurriculumItem[],
         applications,
         privateNotes,
+        latestMeetingGoal,
       });
     } catch (issue) {
       setData(null);
@@ -534,6 +541,12 @@ export default function MentorshipPortal() {
   if (loading && !data) return <main className={styles.loading}><p>Loading your workspace…</p></main>;
   if (!data) return <SetupState error={error} onRetry={() => void load()} onSignOut={() => void signOut()} />;
 
+  if (data.profile.role === "mentee") {
+    const student = data.students[0];
+    if (!student) return <SetupState error="Your account isn’t linked to a student profile yet. Please contact Future of Music." onRetry={() => void load()} onSignOut={() => void signOut()} />;
+    return <MenteeCenter student={student} meetings={data.meetings} grades={data.grades} goals={data.goals} latestMeetingGoal={data.latestMeetingGoal} onSignOut={() => void signOut()} />;
+  }
+
   const role = data.profile.role;
   const isAdministrationPortal = role === "admin" && portalMode === "administration";
   const mentorAssignments = data.assignments.filter((assignment) => assignment.mentor_id === data.profile.user_id);
@@ -555,7 +568,7 @@ export default function MentorshipPortal() {
   const workspaceRole: PortalRole = isAdministrationPortal ? "admin" : role === "admin" ? "mentor" : role;
   const canManage = workspaceRole === "admin" || workspaceRole === "mentor";
   const isAdmin = isAdministrationPortal;
-  const selectedStudent = workspaceData.students.find((student) => student.id === selectedStudentId) || (workspaceRole === "mentee" ? workspaceData.students[0] || null : null);
+  const selectedStudent = workspaceData.students.find((student) => student.id === selectedStudentId) || null;
   const profileName = data.profile.display_name.split(" ")[0] || "there";
 
   function choosePortal(next: PortalMode) {
@@ -572,7 +585,7 @@ export default function MentorshipPortal() {
   const navItems: { id: View; label: string; visible: boolean }[] = [
     { id: "today", label: "Today", visible: true },
     { id: "meetings", label: "Meetings", visible: true },
-    { id: "students", label: workspaceRole !== "mentee" ? "Students" : "My profile", visible: true },
+    { id: "students", label: "Students", visible: true },
     { id: "curriculum", label: "Curriculum", visible: true },
     { id: "reports", label: "Reports", visible: isAdministrationPortal },
     { id: "applications", label: "Applications", visible: isAdministrationPortal },
@@ -596,7 +609,7 @@ export default function MentorshipPortal() {
         {notice && <div className={styles.notice} role="status">{notice}</div>}
         {view === "today" && <TodayView name={profileName} role={workspaceRole} students={workspaceData.students} meetings={workspaceData.meetings} goals={workspaceData.goals} onNewMeeting={() => openMeeting(undefined, workspaceData)} onOpenMeeting={(meeting) => openMeeting(meeting, workspaceData)} onStudents={() => changeView("students")} />}
         {view === "meetings" && (meetingDraft ? <MeetingRoom data={workspaceData} draft={meetingDraft} setDraft={setMeetingDraft} saving={saving} onSave={saveMeeting} onClose={() => setMeetingDraft(null)} /> : <MeetingHome meetings={workspaceData.meetings} students={workspaceData.students} canManage={canManage} saving={saving} onNew={() => openMeeting(undefined, workspaceData)} onOpen={(meeting) => openMeeting(meeting, workspaceData)} onRecurring={() => setShowRecurringMeeting(true)} onCancel={(meeting, entireSeries) => void cancelMeeting(meeting, entireSeries)} />)}
-        {view === "students" && <><StudentDashboard students={workspaceData.students} assignments={workspaceData.assignments} meetings={workspaceData.meetings} grades={workspaceData.grades} goals={workspaceData.goals} canManage={canManage} isAdmin={isAdmin} selected={selectedStudent} setSelected={setSelectedStudentId} onNew={() => setShowStudentForm(true)} onSaveGrade={saveGrade} saving={saving} />{selectedStudent && <section className={styles.meetingGoals}><p>SHARED GOALS FROM MEETINGS</p><h2>Next steps</h2>{workspaceData.meetings.filter((meeting) => meeting.status === "complete").map((meeting) => ({ meeting, goal: meeting.meeting_students?.find((entry) => entry.student_id === selectedStudent.id)?.goal })).filter((entry) => entry.goal).map(({ meeting, goal }) => <p key={meeting.id}><strong>{displayDate(meeting.meeting_at)}</strong> · {goal}</p>)}</section>}</>}
+        {view === "students" && <><StudentDashboard students={workspaceData.students} assignments={workspaceData.assignments} meetings={workspaceData.meetings} grades={workspaceData.grades} goals={workspaceData.goals} canManage={canManage} isAdmin={isAdmin} selected={selectedStudent} setSelected={setSelectedStudentId} onNew={() => setShowStudentForm(true)} onSaveGrade={saveGrade} saving={saving} />{selectedStudent && <StudentPlanSummary student={selectedStudent} />}{selectedStudent && <StudentGpaSummary student={selectedStudent} />}{selectedStudent && <section className={styles.meetingGoals}><p>SHARED GOALS FROM MEETINGS</p><h2>Next steps</h2>{workspaceData.meetings.filter((meeting) => meeting.status === "complete").map((meeting) => ({ meeting, goal: meeting.meeting_students?.find((entry) => entry.student_id === selectedStudent.id)?.goal })).filter((entry) => entry.goal).map(({ meeting, goal }) => <p key={meeting.id}><strong>{displayDate(meeting.meeting_at)}</strong> · {goal}</p>)}</section>}</>}
         {view === "curriculum" && <CurriculumBrowser items={workspaceData.curriculum} />}
         {view === "reports" && isAdministrationPortal && <ReportingView data={data} />}
         {view === "applications" && isAdministrationPortal && <ApplicationsView data={data} onRefresh={load} setError={setError} setNotice={setNotice} />}

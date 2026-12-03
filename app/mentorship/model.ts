@@ -136,6 +136,7 @@ export type WorkspaceData = {
   curriculum: CurriculumItem[];
   applications: MentorshipApplication[];
   privateNotes: PrivateMeetingNote[];
+  latestMeetingGoal?: { text: string; when: string } | null;
 };
 
 export function displayDate(value: string) {
