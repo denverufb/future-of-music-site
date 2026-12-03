@@ -16,7 +16,7 @@ type Plan = {
 };
 type PlanFields = Omit<Plan, "student_id" | "updated_at">;
 type Page = "today" | "growth" | "academics" | "career" | "business" | "notes";
-const labels: Record<Page, string> = { today: "Today", growth: "Personal growth", academics: "Academics", career: "College & career", business: "Business planning", notes: "Meeting notes" };
+const labels: Record<Page, string> = { today: "Home", growth: "Personal growth", academics: "Academics", career: "College & career", business: "Business planning", notes: "Meeting notes" };
 const blankFields: PlanFields = { strengths: "", growth_focus: "", career_primary: "", career_primary_pay: "", career_alternative_one: "", career_alternative_one_pay: "", career_alternative_two: "", career_alternative_two_pay: "", business_idea: "", business_next_step: "" };
 const columns = "student_id,strengths,growth_focus,career_primary,career_primary_pay,career_alternative_one,career_alternative_one_pay,career_alternative_two,career_alternative_two_pay,business_idea,business_next_step,updated_at";
 
@@ -44,8 +44,8 @@ function useStudentPlan(studentId: string, demo = false) {
     return () => { active = false; };
   }, [studentId, demo]);
   function update(field: keyof PlanFields, value: string) { setDraft((current) => ({ ...current, [field]: value })); setMessage(""); }
-  async function save(event: FormEvent<HTMLFormElement>, fields: (keyof PlanFields)[]) {
-    event.preventDefault(); setSaving(true); setError(""); setMessage("");
+  async function save(event: FormEvent<HTMLFormElement> | undefined, fields: (keyof PlanFields)[]) {
+    event?.preventDefault(); setSaving(true); setError(""); setMessage("");
     if (demo) { setPlan({ ...(plan || { ...blankFields, student_id:studentId, updated_at:new Date().toISOString() }), ...Object.fromEntries(fields.map(field=>[field,draft[field].trim()])), updated_at:new Date().toISOString() }); setMessage("Preview only—no information was saved."); setSaving(false); return; }
     try {
       const values = Object.fromEntries(fields.map((field) => [field, draft[field].trim()]));
@@ -90,11 +90,10 @@ export default function MenteeCenter({ student, meetings, grades, latestMeetingG
   </div>;
 }
 
-export function StudentPlanSummary({ student }: { student: Student }) {
-  const { plan, loading, error } = useStudentPlan(student.id);
-  if (loading) return <p className={styles.mentorNote}>Loading student plans…</p>;
-  if (error) return <p className={styles.mentorNote}>Student plans are not available right now.</p>;
-  if (!plan) return <section className={styles.mentorPlan}><h2>Student’s plans</h2><p>The student hasn’t added any plans yet.</p></section>;
-  const careers = [["Current idea", plan.career_primary, plan.career_primary_pay], ["Alternative", plan.career_alternative_one, plan.career_alternative_one_pay], ["Alternative", plan.career_alternative_two, plan.career_alternative_two_pay]];
-  return <section className={styles.mentorPlan}><h2>Student’s plans</h2><p>These are the student’s own ideas to discuss together.</p><dl>{careers.filter(([, career, pay]) => career || pay).map(([label, career, pay], index) => <div key={index}><dt>{label}</dt><dd>{career || "Not set"}{pay ? ` · Expected pay: ${pay}` : ""}</dd></div>)}{plan.strengths && <div><dt>Strengths</dt><dd>{plan.strengths}</dd></div>}{plan.growth_focus && <div><dt>Personal growth</dt><dd>{plan.growth_focus}</dd></div>}{plan.business_idea && <div><dt>Business idea</dt><dd>{plan.business_idea}</dd></div>}{plan.business_next_step && <div><dt>Business next step</dt><dd>{plan.business_next_step}</dd></div>}</dl></section>;
+export function StudentPlanSummary({ student, demo=false }: { student: Student; demo?: boolean }) {
+  const planning=useStudentPlan(student.id,demo), {plan}=planning;
+  if (planning.loading) return <p className={styles.mentorNote}>Loading student plans…</p>;
+  const careers = [["Current idea", plan?.career_primary, plan?.career_primary_pay], ["Alternative", plan?.career_alternative_one, plan?.career_alternative_one_pay], ["Alternative", plan?.career_alternative_two, plan?.career_alternative_two_pay]];
+  const fields: (keyof PlanFields)[] = ["strengths","growth_focus","career_primary","career_primary_pay","career_alternative_one","career_alternative_one_pay","career_alternative_two","career_alternative_two_pay","business_idea","business_next_step"];
+  return <section className={styles.mentorPlan}><h2>Student’s plans</h2><p>Shared with the student and their mentor.</p>{planning.error&&<p className={styles.error} role="alert">{planning.error}</p>}{planning.message&&<p className={styles.success} role="status">{planning.message}</p>}{!plan&&<p>No plans have been added yet.</p>}{plan&&<dl>{careers.filter(([, career, pay]) => career || pay).map(([label, career, pay], index) => <div key={index}><dt>{label}</dt><dd>{career || "Not set"}{pay ? ` · Expected pay: ${pay}` : ""}</dd></div>)}{plan.strengths && <div><dt>Strengths</dt><dd>{plan.strengths}</dd></div>}{plan.growth_focus && <div><dt>Personal growth</dt><dd>{plan.growth_focus}</dd></div>}{plan.business_idea && <div><dt>Business idea</dt><dd>{plan.business_idea}</dd></div>}{plan.business_next_step && <div><dt>Business next step</dt><dd>{plan.business_next_step}</dd></div>}</dl>}<details className={styles.staffPlanEdit}><summary>Edit shared plans</summary><div className={`${styles.editor} ${styles.questionEditor}`}><label>Strengths<textarea rows={2} maxLength={2000} value={planning.draft.strengths} onChange={event=>planning.update("strengths",event.target.value)}/></label><label>Skills to develop<textarea rows={2} maxLength={2000} value={planning.draft.growth_focus} onChange={event=>planning.update("growth_focus",event.target.value)}/></label>{([["Current career", "career_primary", "career_primary_pay"],["Other career 1", "career_alternative_one", "career_alternative_one_pay"],["Other career 2", "career_alternative_two", "career_alternative_two_pay"]] as const).map(([label,career,pay])=><div className={styles.careerRow} key={career}><label>{label}<input maxLength={200} value={planning.draft[career]} onChange={event=>planning.update(career,event.target.value)}/></label><label>Expected pay<input maxLength={120} value={planning.draft[pay]} onChange={event=>planning.update(pay,event.target.value)}/></label></div>)}<label>Business idea<textarea rows={2} maxLength={3000} value={planning.draft.business_idea} onChange={event=>planning.update("business_idea",event.target.value)}/></label><label>Business next step<textarea rows={2} maxLength={2000} value={planning.draft.business_next_step} onChange={event=>planning.update("business_next_step",event.target.value)}/></label><button type="button" disabled={planning.saving||!planning.available} onClick={()=>void planning.save(undefined,fields)}>{planning.saving?"Saving…":"Save shared plans"}</button></div></details></section>;
 }
