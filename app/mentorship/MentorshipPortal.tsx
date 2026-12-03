@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getMentorshipClient } from "./client";
 import {
@@ -33,6 +33,7 @@ import MenteeCenter, { StudentPlanSummary } from "./MenteeCenter";
 import { StudentGpaSummary } from "./StudentAcademics";
 import { SharedGoals } from "./StudentJourney";
 import { MentorRequestInbox, StudentGuidedNotesSummary } from "./MentorJourney";
+import { createRecoveryFlow, isRecoveryHash } from "./password-recovery";
 import styles from "./mentorship.module.css";
 
 type View = "today" | "meetings" | "students" | "curriculum" | "reports" | "applications" | "setup";
@@ -126,16 +127,24 @@ export default function MentorshipPortal() {
   const [showStudentForm, setShowStudentForm] = useState(false);
   const [showLoginHelp, setShowLoginHelp] = useState(false);
   const [passwordSetupUser, setPasswordSetupUser] = useState<string | null>(null);
+  const finishPasswordSetup = useRef<() => void>(() => {});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    const setupToken = ["invite", "recovery"].includes(hash.get("type") || "") ? hash.get("access_token") : null;
+    const recovery = createRecoveryFlow(window.location.hash);
     const client = getMentorshipClient();
     let mounted = true;
+    let authRevision = 0;
+    const finish = () => {
+      recovery.finish();
+      window.sessionStorage.removeItem("fom-mentorship-password-setup");
+      if (isRecoveryHash(window.location.hash)) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      if (mounted) setPasswordSetupUser(null);
+    };
+    finishPasswordSetup.current = finish;
     // A fresh browser has no session to restore. Never leave that person on a
     // loading state while the auth SDK finishes its background check.
     const readyFallback = window.setTimeout(() => {
@@ -143,11 +152,12 @@ export default function MentorshipPortal() {
     }, 600);
     const { data: listener } = client.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
-      if (nextSession && (event === "PASSWORD_RECOVERY" || (setupToken && nextSession.access_token === setupToken))) {
+      authRevision += 1;
+      if (recovery.shouldPrompt(event, nextSession, window.sessionStorage.getItem("fom-mentorship-password-setup")) && nextSession) {
         window.sessionStorage.setItem("fom-mentorship-password-setup", nextSession.user.id);
         setPasswordSetupUser(nextSession.user.id);
       }
-      if (event === "SIGNED_OUT") { window.sessionStorage.removeItem("fom-mentorship-password-setup"); setPasswordSetupUser(null); }
+      if (event === "SIGNED_OUT") finish();
       setSession(nextSession);
       setReady(true);
       if (!nextSession) {
@@ -158,9 +168,10 @@ export default function MentorshipPortal() {
         setSelectedStudentId(null);
       }
     });
+    const restoreRevision = authRevision;
     void client.auth.getSession().then(({ data: result }) => {
-      if (!mounted) return;
-      if (result.session && ((setupToken && result.session.access_token === setupToken) || window.sessionStorage.getItem("fom-mentorship-password-setup") === result.session.user.id)) {
+      if (!mounted || authRevision !== restoreRevision) return;
+      if (recovery.shouldPrompt("RESTORE", result.session, window.sessionStorage.getItem("fom-mentorship-password-setup")) && result.session) {
         window.sessionStorage.setItem("fom-mentorship-password-setup", result.session.user.id);
         setPasswordSetupUser(result.session.user.id);
       }
@@ -539,7 +550,7 @@ export default function MentorshipPortal() {
 
   if (!ready) return <main className={styles.loading}><p>Opening mentorship workspace…</p></main>;
   if (!session) return <SignInPanel error={error} onError={setError} onHelp={showLoginHelp} setHelp={setShowLoginHelp} />;
-  if (passwordSetupUser === session.user.id) return <PasswordSetup onComplete={() => { window.sessionStorage.removeItem("fom-mentorship-password-setup"); setPasswordSetupUser(null); }} />;
+  if (passwordSetupUser === session.user.id) return <PasswordSetup onComplete={() => finishPasswordSetup.current()} onBackToSignIn={async () => { const { error: issue } = await getMentorshipClient().auth.signOut({ scope: "local" }); if (issue) throw issue; finishPasswordSetup.current(); }} />;
   if (loading && !data) return <main className={styles.loading}><p>Loading your workspace…</p></main>;
   if (!data) return <SetupState error={error} onRetry={() => void load()} onSignOut={() => void signOut()} />;
 
@@ -624,7 +635,7 @@ export default function MentorshipPortal() {
   </div>;
 }
 
-function PasswordSetup({ onComplete }: { onComplete: () => void }) {
+function PasswordSetup({ onComplete, onBackToSignIn }: { onComplete: () => void; onBackToSignIn: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -640,7 +651,8 @@ function PasswordSetup({ onComplete }: { onComplete: () => void }) {
       onComplete();
     } catch (issue) { setError(errorText(issue)); } finally { setBusy(false); }
   }
-  return <main className={styles.loginPage}><section className={styles.loginCard}><p>MENTORSHIP ACCESS</p><h1>Choose your password</h1><span>Create a password for your mentorship account. Keep it private.</span>{error && <div className={styles.error} role="alert">{error}</div>}<form className={styles.form} onSubmit={save}><label>New password<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label><label>Confirm password<input name="confirm" type="password" autoComplete="new-password" minLength={8} required /></label><button className={styles.primaryButton} disabled={busy}>{busy ? "Saving…" : "Save password"}</button></form></section></main>;
+  async function backToSignIn() { setBusy(true); setError(""); try { await onBackToSignIn(); } catch { setError("Couldn’t return to sign-in. Please close this tab and open the mentorship site again."); } finally { setBusy(false); } }
+  return <main className={styles.loginPage}><section className={styles.loginCard}><p>MENTORSHIP ACCESS</p><h1>Choose your password</h1><span>Create a password for your mentorship account. Keep it private.</span>{error && <div className={styles.error} role="alert">{error}</div>}<form className={styles.form} onSubmit={save}><label>New password<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label><label>Confirm password<input name="confirm" type="password" autoComplete="new-password" minLength={8} required /></label><button className={styles.primaryButton} disabled={busy}>{busy ? "Saving…" : "Save password"}</button></form><button type="button" className={styles.textButton} disabled={busy} onClick={() => void backToSignIn()}>Already set your password? Back to sign in</button></section></main>;
 }
 
 function PortalPicker({ profile, onChoose, onSignOut }: { profile: Profile; onChoose: (mode: PortalMode) => void; onSignOut: () => void }) {
@@ -666,7 +678,7 @@ function SignInPanel({ error, onError, onHelp, setHelp }: { error: string; onErr
     const form = new FormData(event.currentTarget as HTMLFormElement);
     setBusy(true); setNotice(""); onError("");
     const { error: issue } = await getMentorshipClient().auth.signInWithPassword({ email: String(form.get("email") || "").trim(), password: String(form.get("password") || "") });
-    if (issue) onError(errorText(issue));
+    if (issue) onError(errorText(issue)); else window.sessionStorage.removeItem("fom-mentorship-password-setup");
     setBusy(false);
   }
   async function reset(event: FormEvent) {
