@@ -37,7 +37,7 @@ import { StudentQuestionManager } from "./StudentQuestionManager";
 import { createRecoveryFlow, isRecoveryHash } from "./password-recovery";
 import styles from "./mentorship.module.css";
 
-type View = "today" | "meetings" | "students" | "curriculum" | "reports" | "applications" | "setup";
+type View = "today" | "meetings" | "students" | "curriculum" | "questions" | "reports" | "applications" | "setup";
 type PortalMode = "administration" | "mentor";
 type MeetingDraft = {
   id?: string;
@@ -602,6 +602,7 @@ export default function MentorshipPortal() {
     { id: "meetings", label: "Meetings", visible: true },
     { id: "students", label: "Students", visible: true },
     { id: "curriculum", label: "Curriculum", visible: true },
+    { id: "questions", label: "Student questions", visible: isAdministrationPortal },
     { id: "reports", label: "Reports", visible: isAdministrationPortal },
     { id: "applications", label: "Applications", visible: isAdministrationPortal },
     { id: "setup", label: "People & matching", visible: isAdministrationPortal },
@@ -625,7 +626,8 @@ export default function MentorshipPortal() {
         {view === "today" && <><TodayView name={profileName} role={workspaceRole} students={workspaceData.students} meetings={workspaceData.meetings} goals={workspaceData.goals} onNewMeeting={() => openMeeting(undefined, workspaceData)} onOpenMeeting={(meeting) => openMeeting(meeting, workspaceData)} onStudents={() => changeView("students")} /><MentorRequestInbox students={workspaceData.students} admin={isAdmin} userId={data.profile.user_id} /></>}
         {view === "meetings" && (meetingDraft ? <MeetingRoom data={workspaceData} draft={meetingDraft} setDraft={setMeetingDraft} saving={saving} onSave={saveMeeting} onClose={() => setMeetingDraft(null)} /> : <MeetingHome meetings={workspaceData.meetings} students={workspaceData.students} canManage={canManage} saving={saving} onNew={() => openMeeting(undefined, workspaceData)} onOpen={(meeting) => openMeeting(meeting, workspaceData)} onRecurring={() => setShowRecurringMeeting(true)} onCancel={(meeting, entireSeries) => void cancelMeeting(meeting, entireSeries)} />)}
         {view === "students" && <><StudentDashboard students={workspaceData.students} assignments={workspaceData.assignments} meetings={workspaceData.meetings} grades={workspaceData.grades} goals={workspaceData.goals} canManage={canManage} isAdmin={isAdmin} selected={selectedStudent} setSelected={setSelectedStudentId} onNew={() => setShowStudentForm(true)} onSaveGrade={saveGrade} saving={saving} />{selectedStudent && <StudentPlanSummary student={selectedStudent} />}{selectedStudent && <StudentGpaSummary student={selectedStudent} />}{selectedStudent && <section style={{background:"#f4f9f6",padding:"24px",borderRadius:"12px",color:"#172d38"}}><SharedGoals studentId={selectedStudent.id} /></section>}{selectedStudent && <StudentGuidedNotesSummary key={selectedStudent.id} student={selectedStudent} items={workspaceData.curriculum} meetingNumber={meetingNumberForStudent(selectedStudent.id,workspaceData.meetings)} />}{selectedStudent && <section className={styles.meetingGoals}><p>SHARED GOALS FROM MEETINGS</p><h2>Next steps</h2>{workspaceData.meetings.filter((meeting) => meeting.status === "complete").map((meeting) => ({ meeting, goal: meeting.meeting_students?.find((entry) => entry.student_id === selectedStudent.id)?.goal })).filter((entry) => entry.goal).map(({ meeting, goal }) => <p key={meeting.id}><strong>{displayDate(meeting.meeting_at)}</strong> · {goal}</p>)}</section>}</>}
-        {view === "curriculum" && <><CurriculumBrowser items={workspaceData.curriculum} />{isAdmin && <StudentQuestionManager items={workspaceData.curriculum} />}</>}
+        {view === "curriculum" && <CurriculumBrowser items={workspaceData.curriculum} />}
+        {view === "questions" && isAdministrationPortal && <StudentQuestionManager items={workspaceData.curriculum} />}
         {view === "reports" && isAdministrationPortal && <ReportingView data={data} />}
         {view === "applications" && isAdministrationPortal && <ApplicationsView data={data} onRefresh={load} setError={setError} setNotice={setNotice} />}
         {view === "setup" && isAdministrationPortal && <SetupView data={data} onRefresh={load} setError={setError} setNotice={setNotice} />}
