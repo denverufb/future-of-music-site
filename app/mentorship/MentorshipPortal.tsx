@@ -31,6 +31,8 @@ import { RecurringMeetingModal, StudentDashboard } from "./MentorshipDashboardVi
 import { MeetingHome, MeetingRoom, CurriculumBrowser } from "./MeetingExperience";
 import MenteeCenter, { StudentPlanSummary } from "./MenteeCenter";
 import { StudentGpaSummary } from "./StudentAcademics";
+import { SharedGoals } from "./StudentJourney";
+import { MentorRequestInbox, StudentGuidedNotesSummary } from "./MentorJourney";
 import styles from "./mentorship.module.css";
 
 type View = "today" | "meetings" | "students" | "curriculum" | "reports" | "applications" | "setup";
@@ -544,7 +546,8 @@ export default function MentorshipPortal() {
   if (data.profile.role === "mentee") {
     const student = data.students[0];
     if (!student) return <SetupState error="Your account isn’t linked to a student profile yet. Please contact Future of Music." onRetry={() => void load()} onSignOut={() => void signOut()} />;
-    return <MenteeCenter student={student} meetings={data.meetings} grades={data.grades} goals={data.goals} latestMeetingGoal={data.latestMeetingGoal} onSignOut={() => void signOut()} />;
+    const assignedMentors = [...new Set(data.assignments.map((assignment) => assignment.mentor_id))];
+    return <MenteeCenter student={student} meetings={data.meetings} grades={data.grades} goals={data.goals} mentorId={assignedMentors.length === 1 ? assignedMentors[0] : undefined} latestMeetingGoal={data.latestMeetingGoal} onSignOut={() => void signOut()} />;
   }
 
   const role = data.profile.role;
@@ -607,9 +610,9 @@ export default function MentorshipPortal() {
       <main id="workspace" className={styles.workspace}>
         {error && <div className={styles.error} role="alert">{error}</div>}
         {notice && <div className={styles.notice} role="status">{notice}</div>}
-        {view === "today" && <TodayView name={profileName} role={workspaceRole} students={workspaceData.students} meetings={workspaceData.meetings} goals={workspaceData.goals} onNewMeeting={() => openMeeting(undefined, workspaceData)} onOpenMeeting={(meeting) => openMeeting(meeting, workspaceData)} onStudents={() => changeView("students")} />}
+        {view === "today" && <><TodayView name={profileName} role={workspaceRole} students={workspaceData.students} meetings={workspaceData.meetings} goals={workspaceData.goals} onNewMeeting={() => openMeeting(undefined, workspaceData)} onOpenMeeting={(meeting) => openMeeting(meeting, workspaceData)} onStudents={() => changeView("students")} /><MentorRequestInbox students={workspaceData.students} admin={isAdmin} userId={data.profile.user_id} /></>}
         {view === "meetings" && (meetingDraft ? <MeetingRoom data={workspaceData} draft={meetingDraft} setDraft={setMeetingDraft} saving={saving} onSave={saveMeeting} onClose={() => setMeetingDraft(null)} /> : <MeetingHome meetings={workspaceData.meetings} students={workspaceData.students} canManage={canManage} saving={saving} onNew={() => openMeeting(undefined, workspaceData)} onOpen={(meeting) => openMeeting(meeting, workspaceData)} onRecurring={() => setShowRecurringMeeting(true)} onCancel={(meeting, entireSeries) => void cancelMeeting(meeting, entireSeries)} />)}
-        {view === "students" && <><StudentDashboard students={workspaceData.students} assignments={workspaceData.assignments} meetings={workspaceData.meetings} grades={workspaceData.grades} goals={workspaceData.goals} canManage={canManage} isAdmin={isAdmin} selected={selectedStudent} setSelected={setSelectedStudentId} onNew={() => setShowStudentForm(true)} onSaveGrade={saveGrade} saving={saving} />{selectedStudent && <StudentPlanSummary student={selectedStudent} />}{selectedStudent && <StudentGpaSummary student={selectedStudent} />}{selectedStudent && <section className={styles.meetingGoals}><p>SHARED GOALS FROM MEETINGS</p><h2>Next steps</h2>{workspaceData.meetings.filter((meeting) => meeting.status === "complete").map((meeting) => ({ meeting, goal: meeting.meeting_students?.find((entry) => entry.student_id === selectedStudent.id)?.goal })).filter((entry) => entry.goal).map(({ meeting, goal }) => <p key={meeting.id}><strong>{displayDate(meeting.meeting_at)}</strong> · {goal}</p>)}</section>}</>}
+        {view === "students" && <><StudentDashboard students={workspaceData.students} assignments={workspaceData.assignments} meetings={workspaceData.meetings} grades={workspaceData.grades} goals={workspaceData.goals} canManage={canManage} isAdmin={isAdmin} selected={selectedStudent} setSelected={setSelectedStudentId} onNew={() => setShowStudentForm(true)} onSaveGrade={saveGrade} saving={saving} />{selectedStudent && <StudentPlanSummary student={selectedStudent} />}{selectedStudent && <StudentGpaSummary student={selectedStudent} />}{selectedStudent && <section style={{background:"#f4f9f6",padding:"24px",borderRadius:"12px",color:"#172d38"}}><SharedGoals studentId={selectedStudent.id} /></section>}{selectedStudent && <StudentGuidedNotesSummary student={selectedStudent} />}{selectedStudent && <section className={styles.meetingGoals}><p>SHARED GOALS FROM MEETINGS</p><h2>Next steps</h2>{workspaceData.meetings.filter((meeting) => meeting.status === "complete").map((meeting) => ({ meeting, goal: meeting.meeting_students?.find((entry) => entry.student_id === selectedStudent.id)?.goal })).filter((entry) => entry.goal).map(({ meeting, goal }) => <p key={meeting.id}><strong>{displayDate(meeting.meeting_at)}</strong> · {goal}</p>)}</section>}</>}
         {view === "curriculum" && <CurriculumBrowser items={workspaceData.curriculum} />}
         {view === "reports" && isAdministrationPortal && <ReportingView data={data} />}
         {view === "applications" && isAdministrationPortal && <ApplicationsView data={data} onRefresh={load} setError={setError} setNotice={setNotice} />}
