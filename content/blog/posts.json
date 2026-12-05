@@ -1,5 +1,33 @@
 [
   {
+    "slug": "talent-is-everywhere-access-isnt",
+    "title": "Talent Is Everywhere. Access Isn’t.",
+    "category": "Our story",
+    "date": "2026-12-04",
+    "author": "Future of Music",
+    "published": true,
+    "excerpt": "For founder Aereon Robinson, access to music began at home. Future of Music helps bring those opportunities to more young people.",
+    "intro": "Growing up, Future of Music founder Aereon Robinson didn’t have to imagine what a professional music studio looked like. His father, a music producer, had one in their basement for as long as he can remember. Being around that equipment made music feel possible.",
+    "image": "talent-access-aereon",
+    "imageAlt": "Aereon Robinson seated behind DJ controllers",
+    "imageCaption": "Future of Music founder Aereon Robinson with DJ equipment.",
+    "links": [
+      {"label": "Explore the Youth DJ Program", "href": "/programs/dj/"},
+      {"label": "Learn about Future of Music", "href": "/about/"}
+    ],
+    "sections": [
+      {
+        "heading": "Opening the door",
+        "paragraphs": [
+          "As he got older, Aereon realized that not every young person has that same introduction. “How would they know that they can do something that they were never exposed to?” he asked. That question became part of the reason he started Future of Music: to put opportunities within reach of young people who might not otherwise encounter them.",
+          "Today, that can start with something as simple as placing a DJ controller in front of a student. Through hands-on instruction, young people learn to use professional equipment, explore music, and try something new. But music is also a starting point for a bigger purpose.",
+          "“Music and DJing did so much to me as a leader, so I want to share that experience with the young people,” Aereon said. Future of Music’s programs are designed to help students practice leadership, communication, and teamwork while exploring their own ideas and interests—including entrepreneurship.",
+          "Talent exists in every neighborhood. What isn’t always shared equally is access to the tools, guidance, and experiences that help it grow. Future of Music is working to change that, one opportunity at a time."
+        ]
+      }
+    ]
+  },
+  {
     "slug": "jennings-afterschool-dj-program",
     "title": "Future of Music Launches Free Afterschool DJ Program Across Six Jennings Schools",
     "category": "Program news",
