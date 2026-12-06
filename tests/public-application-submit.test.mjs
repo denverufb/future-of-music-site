@@ -32,6 +32,9 @@ test("both public forms show a confirmation and avoid duplicate submissions", as
     assert.match(source, /Application sent!/);
     assert.match(source, /submitting\.current/);
     assert.match(source, /before submitting again/);
+    assert.match(source, /getPublicApplicationClient/);
+    assert.match(source, /scrollIntoView/);
+    assert.match(source, /focus\(\{ preventScroll: true \}\)/);
     assert.doesNotMatch(source, /event\.currentTarget\.reset/);
   }
 });

@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { getMentorshipClient } from "../../mentorship/client";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { getPublicApplicationClient } from "../../mentorship/client";
 import { submitPublicApplication } from "../../mentorship/public-application-submit";
 import styles from "./mentorship-application.module.css";
 
@@ -9,6 +9,14 @@ export function MentorshipApplication() {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "uncertain">("idle");
   const [message, setMessage] = useState("");
   const submitting = useRef(false);
+  const confirmation = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (status === "sent" && confirmation.current) {
+      confirmation.current.scrollIntoView({ block: "center" });
+      confirmation.current.focus({ preventScroll: true });
+    }
+  }, [status]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,7 +37,7 @@ export function MentorshipApplication() {
     };
 
     const result = await submitPublicApplication(
-      () => getMentorshipClient().from("mentorship_applications").insert(payload),
+      () => getPublicApplicationClient().from("mentorship_applications").insert(payload),
       () => {
         setStatus("uncertain");
         setMessage("We’re still waiting for confirmation. Your application may have been received. Please contact info@fomusic.org before submitting again.");
@@ -57,7 +65,7 @@ export function MentorshipApplication() {
       <span>For St. Louis youth in grades 5–12. Every field below is required. Your completed form goes directly to Future of Music&apos;s private application inbox.</span>
       <div className={styles.facts}><div><strong>3 months</strong><small>program cycle</small></div><div><strong>30 min</strong><small>weekly meeting</small></div><div><strong>$50</strong><small>completion stipend</small></div></div>
     </div>
-    {status === "sent" ? <div className={styles.form}><div className={styles.success} role="status"><strong>Application sent!</strong><p>{message}</p></div></div> : <form className={styles.form} onSubmit={submit}>
+    {status === "sent" ? <div className={styles.form}><div ref={confirmation} className={styles.success} role="status" tabIndex={-1}><strong>Application sent!</strong><p>{message}</p></div></div> : <form className={styles.form} onSubmit={submit}>
       <label>Your full name<input required name="full_name" autoComplete="name" maxLength={200} /></label>
       <label>Your phone number<input required name="student_phone" type="tel" autoComplete="tel" maxLength={40} /></label>
       <label>Student or parent email<input required name="student_email" type="email" autoComplete="email" maxLength={320} /></label>

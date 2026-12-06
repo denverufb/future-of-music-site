@@ -6,6 +6,18 @@ const projectUrl = "https://jfbxmmsidkljpecktusy.supabase.co";
 const publishableKey = "sb_publishable_7faanD-Y_384Flwtj81gcg_zvHAUdpQ";
 
 let client: SupabaseClient | undefined;
+let publicApplicationClient: SupabaseClient | undefined;
+
+// Public forms should not wait on or change a staff/student portal session.
+export function getPublicApplicationClient() {
+  if (typeof window === "undefined") {
+    throw new Error("Applications need a browser.");
+  }
+  publicApplicationClient ??= createClient(projectUrl, publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  return publicApplicationClient;
+}
 
 export function getMentorshipClient() {
   if (typeof window === "undefined") {
