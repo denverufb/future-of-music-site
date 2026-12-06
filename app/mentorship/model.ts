@@ -17,6 +17,8 @@ export type Student = {
   guardian_name: string;
   guardian_email: string;
   guardian_phone: string;
+  student_phone?: string;
+  contact_email?: string;
   active: boolean;
   created_at: string;
 };

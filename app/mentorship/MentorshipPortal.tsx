@@ -296,6 +296,16 @@ export default function MentorshipPortal() {
         }
       }
 
+      if ((profile.role === "admin" || profile.role === "mentor") && students.length) {
+        // Older databases may not have the optional contact columns yet.
+        const { data: contactData, error: contactError } = await client.from("mentorship_students")
+          .select("id,student_phone,contact_email").in("id", students.map(student => student.id));
+        if (!contactError && contactData) {
+          const contacts = new Map(contactData.map(contact => [contact.id, contact]));
+          students = students.map(student => ({ ...student, ...contacts.get(student.id) }));
+        }
+      }
+
       if (profile.role === "admin" || profile.role === "mentor") {
         const { data: notesData, error: notesError } = await client
           .from("mentorship_private_notes")
@@ -775,7 +785,8 @@ function ReportsView({ data }: { data: WorkspaceData }) {
 }
 
 function ApplicationsView({ data, onRefresh, setError, setNotice }: { data: WorkspaceData; onRefresh: () => Promise<void>; setError: (message: string) => void; setNotice: (message: string) => void }) {
-  const [selectedId, setSelectedId] = useState<string | null>(data.applications[0]?.id || null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [inviteRole, setInviteRole] = useState<Exclude<PortalRole, "admin">>("mentee");
   const [busy, setBusy] = useState(false);
   const selected = data.applications.find((application) => application.id === selectedId) || null;
@@ -802,15 +813,22 @@ function ApplicationsView({ data, onRefresh, setError, setNotice }: { data: Work
     if (!selected) return;
     const form = new FormData(event.currentTarget);
     setBusy(true); setError("");
-    const { error: issue } = await getMentorshipClient().from("mentorship_students").insert({
+    const { data: created, error: issue } = await getMentorshipClient().from("mentorship_students").insert({
       full_name: selected.full_name,
       school: selected.school,
       grade: String(form.get("grade") || "").trim(),
       guardian_name: selected.guardian_name,
       guardian_email: "",
       guardian_phone: selected.guardian_phone,
-    });
-    if (issue) setError(errorText(issue)); else { setNotice(`${selected.full_name} was added to participant records.`); await onRefresh(); }
+    }).select("id").single();
+    if (issue) setError(errorText(issue)); else {
+      const { error: contactIssue } = await getMentorshipClient().from("mentorship_students")
+        .update({ student_phone: selected.student_phone, contact_email: selected.student_email }).eq("id", created.id);
+      setNotice(contactIssue
+        ? `${selected.full_name} was added, but their student phone and contact email remain only on the application. Complete the contact-fields setup before copying them.`
+        : `${selected.full_name} was added with their application contact details.`);
+      await onRefresh();
+    }
     setBusy(false);
   }
 
@@ -838,7 +856,7 @@ function ApplicationsView({ data, onRefresh, setError, setNotice }: { data: Work
     setBusy(false);
   }
 
-  return <><section className={styles.heading}><div><p>APPLICATIONS</p><h1>New mentorship interest.</h1><span>Review submitted applications, build a participant record, and send secure portal invitations when someone is ready.</span></div></section><section className={styles.applicationLayout}><div className={styles.applicationList}>{data.applications.map((application) => <button key={application.id} type="button" onClick={() => setSelectedId(application.id)} aria-current={selected?.id === application.id ? "true" : undefined}><span><strong>{application.full_name}</strong><small>{application.school} · {displayDate(application.submitted_at)}</small></span><em>{application.status}</em></button>)}{!data.applications.length && <p className={styles.empty}>No applications have been submitted yet.</p>}</div>{selected && <div className={styles.applicationDetail}><div className={styles.applicationDetailHeader}><div><p>APPLICATION</p><h2>{selected.full_name}</h2><span>{selected.school} · received {displayDate(selected.submitted_at)}</span></div><div className={styles.applicationDetailControls}><label>Status<select value={selected.status} disabled={busy} onChange={(event) => void updateStatus(event.target.value as ApplicationStatus)}><option value="submitted">Submitted</option><option value="reviewing">Reviewing</option><option value="accepted">Accepted</option><option value="declined">Declined</option><option value="invited">Invited</option></select></label><button type="button" className={styles.removeApplicationButton} disabled={busy} onClick={() => void removeApplication()}>Remove from inbox</button></div></div><div className={styles.applicationContact}><div><span>Student phone</span><strong>{selected.student_phone}</strong></div><div><span>Student email</span><strong>{selected.student_email}</strong></div><div><span>Guardian</span><strong>{selected.guardian_name}</strong></div><div><span>Guardian phone</span><strong>{selected.guardian_phone}</strong></div></div><section className={styles.applicationReason}><p>WHY THEY WANT TO PARTICIPATE</p><p>{selected.why_participate}</p></section><div className={styles.applicationActions}><section><p>PARTICIPANT RECORD</p><h3>Add to participant records</h3><span>Create their participant record first. Grade is kept here because it is helpful for matching and progress tracking.</span><form className={styles.inviteForm} onSubmit={createStudent}><label>Current grade<input required name="grade" placeholder="Example: 8th grade" /></label><button className={styles.secondaryButton} disabled={busy}>Add participant</button></form></section><section><p>PORTAL INVITATION</p><h3>Send secure access</h3><span>Supabase emails an invitation so the person can create their own password. Mentees must be linked to an existing participant record.</span><form className={styles.inviteForm} key={`${selected.id}-${inviteRole}`} onSubmit={invite}><label>Name<input required name="name" defaultValue={selected.full_name} /></label><label>Email<input required name="email" type="email" defaultValue={selected.student_email} /></label><label>Access type<select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as Exclude<PortalRole, "admin">)}><option value="mentee">Mentee</option><option value="mentor">Mentor</option><option value="supervisor">Supervisor</option></select></label>{inviteRole === "mentee" && <label>Participant record<select required name="student_id" defaultValue=""><option value="" disabled>Select the student record</option>{data.students.filter((student) => !student.account_id).map((student) => <option key={student.id} value={student.id}>{student.full_name} · {student.grade || "grade not set"}</option>)}</select></label>}<button className={styles.primaryButton} disabled={busy}>{busy ? "Sending…" : "Email invitation"}</button></form></section></div></div>}</section></>;
+  return <><section className={styles.heading}><div><p>APPLICATIONS</p><h1>New mentorship interest.</h1><span>Review submitted applications, build a participant record, and send secure portal invitations when someone is ready.</span></div></section><section className={styles.applicationsPanel}>{!selected ? <><label className={styles.applicationSearch}>Search applications<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name or school" /></label><div className={styles.applicationGrid}>{data.applications.filter(application => `${application.full_name} ${application.school}`.toLowerCase().includes(search.trim().toLowerCase())).map(application => { const parts = application.full_name.trim().split(/\s+/); const initials = (parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : ""); return <button className={styles.applicationCard} key={application.id} type="button" onClick={() => setSelectedId(application.id)}><span className={styles.applicationAvatar} aria-hidden="true">{initials.toUpperCase()}</span><span className={styles.applicationCardText}><strong>{application.full_name}</strong><small>{application.school}</small><small>{displayDate(application.submitted_at)} · {application.status}</small></span></button>; })}{!data.applications.length && <p className={styles.empty}>No applications have been submitted yet.</p>}{data.applications.length > 0 && !data.applications.some(application => `${application.full_name} ${application.school}`.toLowerCase().includes(search.trim().toLowerCase())) && <p className={styles.empty}>No matching applications.</p>}</div></> : <div className={styles.applicationDetail}><button className={styles.textButton} type="button" onClick={() => setSelectedId(null)}>← All applications</button><div className={styles.applicationDetailHeader}><div><p>APPLICATION</p><h2>{selected.full_name}</h2><span>{selected.school} · received {displayDate(selected.submitted_at)}</span></div><div className={styles.applicationDetailControls}><label>Status<select value={selected.status} disabled={busy} onChange={(event) => void updateStatus(event.target.value as ApplicationStatus)}><option value="submitted">Submitted</option><option value="reviewing">Reviewing</option><option value="accepted">Accepted</option><option value="declined">Declined</option><option value="invited">Invited</option></select></label><button type="button" className={styles.removeApplicationButton} disabled={busy} onClick={() => void removeApplication()}>Remove from inbox</button></div></div><div className={styles.applicationContact}><div><span>Student phone</span><strong>{selected.student_phone}</strong></div><div><span>Student or parent email</span><strong>{selected.student_email}</strong></div><div><span>Guardian</span><strong>{selected.guardian_name}</strong></div><div><span>Guardian phone</span><strong>{selected.guardian_phone}</strong></div></div><section className={styles.applicationReason}><p>WHY THEY WANT TO PARTICIPATE</p><p>{selected.why_participate}</p></section><div className={styles.applicationActions}><section><p>PARTICIPANT RECORD</p><h3>Add to participant records</h3><span>Create their participant record first. Grade is kept here because it is helpful for matching and progress tracking.</span><form className={styles.inviteForm} onSubmit={createStudent}><label>Current grade<input required name="grade" placeholder="Example: 8th grade" /></label><button className={styles.secondaryButton} disabled={busy}>Add participant</button></form></section><section><p>PORTAL INVITATION</p><h3>Send secure access</h3><span>Supabase emails an invitation so the person can create their own password. Mentees must be linked to an existing participant record.</span><form className={styles.inviteForm} key={`${selected.id}-${inviteRole}`} onSubmit={invite}><label>Name<input required name="name" defaultValue={selected.full_name} /></label><label>Email<input required name="email" type="email" defaultValue={selected.student_email} /></label><label>Access type<select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as Exclude<PortalRole, "admin">)}><option value="mentee">Mentee</option><option value="mentor">Mentor</option><option value="supervisor">Supervisor</option></select></label>{inviteRole === "mentee" && <label>Participant record<select required name="student_id" defaultValue=""><option value="" disabled>Select the student record</option>{data.students.filter((student) => !student.account_id).map((student) => <option key={student.id} value={student.id}>{student.full_name} · {student.grade || "grade not set"}</option>)}</select></label>}<button className={styles.primaryButton} disabled={busy}>{busy ? "Sending…" : "Email invitation"}</button></form></section></div></div>}</section></>;
 }
 
 function SetupView({ data, onRefresh, setError, setNotice }: { data: WorkspaceData; onRefresh: () => Promise<void>; setError: (message: string) => void; setNotice: (message: string) => void }) {

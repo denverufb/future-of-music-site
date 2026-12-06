@@ -65,7 +65,7 @@ export function MentorshipApplication() {
       <label>Parent or guardian&apos;s name<input required name="guardian_name" autoComplete="name" maxLength={200} /></label>
       <label>Parent or guardian&apos;s phone number<input required name="guardian_phone" type="tel" autoComplete="tel" maxLength={40} /></label>
       <label className={styles.full}>Why do you want to participate in mentorship?<textarea required name="why_participate" minLength={10} maxLength={5000} /></label>
-      {message && <p className={status === "sent" ? styles.success : styles.error} role="status">{message}</p>}
+      {message && <p className={styles.error} role="status">{message}</p>}
       <button className="button button-yellow" disabled={status === "sending" || status === "uncertain"}>{status === "sending" ? "Sending application…" : status === "uncertain" ? "Confirmation unavailable" : "Send application"}<span>→</span></button>
     </form>}
   </section>;

@@ -66,7 +66,7 @@ export function YouthDevelopmentMentorApplication() {
       <label>Salutation <small>(if any)</small><input name="salutation" autoComplete="honorific-prefix" maxLength={50} /></label>
       <label className={styles.wideField}>Intended career path<input required name="career_path" maxLength={500} /></label>
       <label className={styles.wideField}>Why would you be a strong Youth Development Mentor?<textarea required name="why_mentor" minLength={20} maxLength={2000} /></label>
-      {message && <p className={status === "sent" ? styles.formSuccess : styles.formError} role="status">{message}</p>}
+      {message && <p className={styles.formError} role="status">{message}</p>}
       <button type="submit" className={styles.submitApplication} disabled={status === "sending" || status === "uncertain"}>{status === "sending" ? "Sending application…" : status === "uncertain" ? "Confirmation unavailable" : "Submit application"}<span aria-hidden="true">→</span></button>
     </form>}
   </section>;
