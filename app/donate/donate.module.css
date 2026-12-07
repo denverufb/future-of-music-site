@@ -1,0 +1,42 @@
+.donationSection {
+  background: #f7f5ee;
+  padding: clamp(30px, 4vw, 56px) 24px clamp(36px, 5vw, 64px);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(230px, .72fr) minmax(0, 1.28fr);
+  gap: clamp(32px, 6vw, 80px);
+  align-items: start;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+}
+.intro { padding-top: 14px; }
+.kicker {
+  margin: 0 0 16px;
+  color: #795023;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.intro h1 { max-width: 420px; margin: 0; color: #242331; }
+.lede { max-width: 400px; margin: 22px 0; color: #514c52; font-size: 1.05rem; line-height: 1.7; }
+.storyLink, .about a, .fallback a { color: #533e2d; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.formArea { min-width: 0; padding: clamp(18px, 3vw, 32px); background: white; border-top: 4px solid #a27035; }
+.formHeading { margin-bottom: 16px; }
+.formHeading h2 { margin: 0 0 6px; color: #242331; font-size: 1.55rem; }
+.formHeading p, .fallback { margin: 0; color: #57535b; font-size: .93rem; line-height: 1.55; }
+.fallback { margin-top: 18px; }
+.about { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 72px); width: min(1180px, calc(100% - 48px)); margin: auto; padding: 48px 0 58px; border-top: 1px solid #d9d3c7; }
+.about h2 { margin: 0 0 12px; font-size: clamp(1.5rem, 2vw, 2rem); }
+.about p { margin: 0 0 14px; max-width: 490px; }
+.tax { margin-top: 24px !important; font-size: .9rem !important; }
+@media (max-width: 700px) {
+  .donationSection { padding: 28px 20px 38px; }
+  .layout { grid-template-columns: 1fr; gap: 24px; }
+  .intro { padding-top: 0; }
+  .intro h1 { font-size: clamp(2.4rem, 10vw, 3.1rem); }
+  .lede { margin: 14px 0; line-height: 1.55; }
+  .formArea { padding: 20px 14px; }
+  .about { grid-template-columns: 1fr; gap: 32px; width: calc(100% - 40px); padding: 36px 0 44px; }
+}
