@@ -56,7 +56,7 @@ export const feedbackStatements = [
 ];
 export const formNames = { pre: 'Student pre-program survey', post: 'Student post-program survey', skills: 'Student skills checklist', dj_review: 'Professional DJ development review', feedback: 'DJ teacher feedback' } as const;
 export type FormKind = keyof typeof formNames;
-export type Site = { id: string; name: string; program: string };
+export type Site = { id: string; name: string; program: string; active?: boolean };
 export type Student = { id: string; site_id: string; participant_code: string; name: string; active: boolean; survey_completed: boolean; updated_at: string };
 export type SurveyQuestion = { id: string; position: number; statement: string; active?: boolean; updated_at: string };
 export type Evaluation = { id: string; student_id: string; week: number; engagement: string; evaluator_role: string; initials: string; notes: string; created_by: string | null; updated_at: string };
