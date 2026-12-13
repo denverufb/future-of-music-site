@@ -49,7 +49,7 @@ export default function DjProgramPage() {
     </section>
 
     <section className={styles.infoStrip} aria-label="Youth DJ Program details">
-      <div><strong>100+</strong><span>Youth served through Future of Music programs</span></div>
+      <div><strong>200+</strong><span>Youth served through Future of Music programs</span></div>
       <div><strong>Ages 8–18</strong><span>Welcoming new and returning learners</span></div>
       <div><strong>$0</strong><span>Always free for students</span></div>
       <div><strong>In person</strong><span>Instruction, practice, and group learning</span></div>
@@ -65,6 +65,19 @@ export default function DjProgramPage() {
         {learningAreas.map(([number, title, copy]) => <article key={number}>
           <span>{number}</span><h3>{title}</h3><p>{copy}</p><i aria-hidden="true"></i>
         </article>)}
+      </div>
+    </section>
+
+    <section className={styles.credential} id="credential" aria-labelledby="credential-title">
+      <div className={styles.credentialIntro}>
+        <p>Program recognition</p>
+        <h2 id="credential-title">A credential<br /><em>earned through skill.</em></h2>
+        <span>Our program recognizes both the commitment it takes to complete the course and the skills students develop along the way.</span>
+      </div>
+      <div className={styles.credentialDetails}>
+        <article><p>Program completion</p><h3>Certificate of completion</h3><span>Students who complete the DJ program receive a certificate recognizing their participation and completion.</span></article>
+        <article><p>Skills assessment</p><h3>Future of Music Certified DJ</h3><span>Students can earn this designation by demonstrating their DJ skills in an evaluation by professional DJs. Completing the program alone does not automatically qualify a student for certification.</span></article>
+        <p className={styles.credentialNote}>The Certified DJ designation is awarded by Future of Music. It is not an industry-issued or independently accredited certification.</p>
       </div>
     </section>
 
