@@ -62,7 +62,7 @@ export type SurveyQuestion = { id: string; position: number; statement: string; 
 export type Evaluation = { id: string; student_id: string; week: number; engagement: string; evaluator_role: string; initials: string; notes: string; created_by: string | null; updated_at: string };
 export type AssessmentPayload = { form_version?: number; questions?: string[]; phase: 'pre'|'post'; ratings: (number | null)[]; examples: string[]; next_step: string; strength: string; growth_area: string; artist: string; reviewer: string; setting: string; follow_up: string; reviewer_signature: string; artist_signature: string };
 export type Assessment = { id: string; site_id: string; student_id: string | null; kind: Exclude<FormKind, 'feedback'>; assessed_on: string; payload: AssessmentPayload; created_by: string | null; updated_at: string };
-export type Feedback = { id: string; site_id: string; ratings: number[]; comment: string; form_version?: number };
+export type Feedback = { id: string; site_id: string; ratings: number[]; comment: string; form_version?: number; target?: 'dj_teacher'|'coach_jeremiah' };
 export type TimeEntryStatus = 'Open'|'Submitted'|'Approved'|'Needs changes'|'Paid';
 export type TimeEntry = { id: string; user_id: string; work_date: string; clock_in: string; clock_out: string | null; note: string; status: TimeEntryStatus; rate_cents: number | null; pay_period_start: string | null; admin_note: string; approved_by: string | null; approved_at: string | null; created_at: string; updated_at: string };
 export function questionsFor(kind: FormKind, sharedSurveyQuestions: string[] = surveyStatements) { return kind === 'skills' ? skillsStatements : kind === 'dj_review' ? djStatements : kind === 'feedback' ? feedbackStatements : sharedSurveyQuestions; }
