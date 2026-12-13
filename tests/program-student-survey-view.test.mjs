@@ -7,7 +7,8 @@ test('student surveys distinguish completion from anonymous staff feedback', asy
   const workspace = await readFile(new URL('../app/grant-tracker/ProgramWorkspace.tsx', import.meta.url), 'utf8');
   const migration = await readFile(new URL('../supabase/program-student-feedback-targets.sql', import.meta.url), 'utf8');
   assert.match(ui, /student\.site_id === siteId/);
-  assert.match(ui, /a\.student_id === studentId && a\.kind === kind/);
+  assert.match(ui, /a\.student_id === studentId && a\.kind === kind && a\.payload\.form_version === 2/);
+  assert.match(ui, /\.contains\("payload", \{ form_version: 2 \}\)/);
   assert.match(ui, /student_id: person\.id/);
   assert.match(ui, /from\("program_feedback"\)\.insert\(\{ site_id: person\.site_id, ratings, comment: "", form_version: 2, target:/);
   assert.match(ui, /Your feedback is saved without your name/);

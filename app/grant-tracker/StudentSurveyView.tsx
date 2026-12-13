@@ -28,7 +28,7 @@ export default function StudentSurveyView({ sites, students, assessments, survey
   const [notice, setNotice] = useState("");
   const person = students.find(student => student.id === studentId && student.active);
   const options = students.filter(student => student.active && student.site_id === siteId).sort((a, b) => a.name.localeCompare(b.name));
-  const done = (kind: "pre" | "post") => assessments.some(a => a.student_id === studentId && a.kind === kind) || localCompleted.includes(`${studentId}:${kind}`);
+  const done = (kind: "pre" | "post") => assessments.some(a => a.student_id === studentId && a.kind === kind && a.payload.form_version === 2) || localCompleted.includes(`${studentId}:${kind}`);
   const questions = selected === "coach" ? coachQuestions : selected === "teacher" ? feedbackStatements : surveyQuestions;
 
   function resetPerson() { setStudentId(""); setSelected(null); setRatings([null, null, null, null]); setCompleted([]); setNotice(""); setError(""); }
@@ -39,7 +39,7 @@ export default function StudentSurveyView({ sites, students, assessments, survey
     setBusy(true); setError("");
     try {
       if (selected === "pre" || selected === "post") {
-        const check = await getClient().from("program_assessments").select("id").eq("student_id", person.id).eq("kind", selected).limit(1);
+        const check = await getClient().from("program_assessments").select("id").eq("student_id", person.id).eq("kind", selected).contains("payload", { form_version: 2 }).limit(1);
         if (check.error) throw check.error;
         if (check.data?.length) { setLocalCompleted(current => [...current, `${person.id}:${selected}`]); throw new Error("This survey has already been completed. Please choose another."); }
         const payload = { ...emptyAssessment(selected, surveyQuestions), ratings };
