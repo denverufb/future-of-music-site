@@ -14,6 +14,10 @@
 .hero h1 { max-width:690px; margin-top:22px; font-size:clamp(3.35rem,5.9vw,5.95rem); line-height:.9; text-transform:uppercase; }
 .hero h1 em,.sectionHeading h2 em,.equipmentCopy h2 em,.registrationIntro h2 em { color:var(--acid); font-family:inherit; font-style:normal; }
 .heroLede { max-width:610px; margin-top:30px!important; color:var(--mist); font-size:clamp(1rem,1.45vw,1.2rem); line-height:1.72; }
+.credentialCallout { max-width:580px; margin-top:24px; padding:13px 0 13px 17px; border-left:3px solid var(--acid); }
+.credentialCallout strong { display:block; color:var(--mist); font-size:1.05rem; line-height:1.35; }
+.credentialCallout p { margin-top:5px; color:#d2dcf1; font-size:.95rem; line-height:1.5; }
+.credentialCallout a { display:inline-block; margin-top:7px; color:var(--electric); font-size:.9rem; font-weight:700; text-decoration:underline; text-underline-offset:4px; }
 .heroActions { display:flex; flex-wrap:wrap; align-items:center; gap:15px; margin-top:32px; }
 .primaryAction,.secondaryAction { min-height:50px; display:inline-flex; align-items:center; justify-content:center; padding:13px 19px; border:1px solid currentColor; font-size:.86rem; font-weight:800; letter-spacing:.04em; text-decoration:none; text-transform:uppercase; transition:background .15s,color .15s; }
 .primaryAction,.primaryAction:visited { border-color:var(--acid); background:var(--acid); color:#060a18!important; -webkit-text-fill-color:#060a18; text-shadow:none; }

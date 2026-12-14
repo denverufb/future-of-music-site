@@ -8,6 +8,9 @@ test('DJ program distinguishes completion from evaluated certification', async (
   assert.match(home, /200\+<\/strong><span>young people served/);
   assert.match(page, /200\+<\/strong><span>Youth served/);
   assert.match(page, /Certificate of completion/);
+  assert.match(page, /Learn to DJ and earn a certificate/);
+  assert.match(page, /Complete the DJ program to receive a certificate of completion/);
+  assert.match(home, /Students who complete the program receive a certificate of completion/);
   assert.match(page, /Future of Music Certified DJ/);
   assert.match(page, /evaluation by professional DJs/);
   assert.match(page, /does not automatically qualify/);

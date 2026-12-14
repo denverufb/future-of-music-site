@@ -5,7 +5,7 @@ import styles from "./dj.module.css";
 
 export const metadata: Metadata = {
   title: "Youth DJ Program & Free Class Registration | Future of Music",
-  description: "Free hands-on DJ education for youth ages 8–18 in St. Louis. Learn with professional equipment, build creative confidence, and register for a community DJ class.",
+  description: "Learn to DJ with professional equipment in our free St. Louis youth program and receive a certificate when you complete the program.",
 };
 
 const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSdLz2Zg9kjSuQ-EWac49RiWBfvSS_Pz1LxSh4zH0I3Exp08Jg/viewform";
@@ -31,6 +31,7 @@ export default function DjProgramPage() {
           <p className={styles.signal}>Free youth music education <span></span> St. Louis</p>
           <h1>Future of Music<br /><em>DJ Program</em></h1>
           <p className={styles.heroLede}>A free, hands-on program where young people learn to DJ with professional equipment while developing leadership, communication, and confidence through music.</p>
+          <div className={styles.credentialCallout}><strong>Learn to DJ and earn a certificate</strong><p>Complete the DJ program to receive a certificate of completion.</p><a href="#credential">Explore program credentials</a></div>
           <div className={styles.heroActions}>
             <a className={styles.primaryAction} href="#registration">Register for a free class</a>
             <a className={styles.secondaryAction} href="#inside">Explore the program</a>
