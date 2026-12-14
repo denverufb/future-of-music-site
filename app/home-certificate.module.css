@@ -1,4 +1,4 @@
-.callout { margin-top:22px; padding:13px 0 13px 17px; border-left:3px solid #a27035; }
-.callout strong { display:block; color:#242331; font-size:1.05rem; }
-.callout p { margin:6px 0; color:#514b4f; font-size:.95rem; line-height:1.5; }
-.callout a { color:#714818; font-size:.92rem; font-weight:700; text-decoration:underline; text-underline-offset:4px; }
+.callout { margin-top:30px; padding-top:20px; border-top:1px solid rgba(247,245,238,.25); }
+.callout p { margin:0 0 6px; font-family:var(--font-body); }
+.callout a { color:var(--golden-sand); font-family:var(--font-body); font-size:.95rem; font-weight:600; text-decoration:underline; text-underline-offset:4px; }
+:global(.editorial-page) .callout p { color:#dedbe1; font-size:1rem; line-height:1.6; }
