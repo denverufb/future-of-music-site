@@ -1,11 +1,12 @@
 import { PageShell } from "./components/SiteChrome";
 import ProgramPhoto from "./components/ProgramPhoto";
 import PartnerCarousel from "./components/PartnerCarousel";
+import home from "./home-certificate.module.css";
 
 export default function Home() {
   return <PageShell active="home" mainClassName="editorial-page community-home">
     <section className="home-opening">
-      <div><p className="editorial-kicker">Future of Music · St. Louis</p><h1>Learn music.<br /><em>Create together.</em></h1><p className="editorial-lede">A place for young people to try the equipment, find a mentor, and turn their interests into something they can share. Explore our free DJ and mentorship programs.</p><div className="button-row"><a className="button" href="/programs/dj/#registration">Join a free DJ class</a><a className="text-link" href="/about">Get to know us</a></div></div>
+      <div><p className="editorial-kicker">Future of Music · St. Louis</p><h1>Learn music.<br /><em>Create together.</em></h1><p className="editorial-lede">A place for young people to try the equipment, find a mentor, and turn their interests into something they can share. Explore our free DJ and mentorship programs.</p><div className={home.callout}><strong>Learn to DJ and earn a certificate</strong><p>Complete the DJ program and receive a certificate of completion.</p><a href="/programs/dj/#credential">Explore DJ program credentials</a></div><div className="button-row"><a className="button" href="/programs/dj/#registration">Join a free DJ class</a><a className="text-link" href="/about">Get to know us</a></div></div>
       <figure className="editorial-photo"><img src="/images/homepage-dj-students.jpg" alt="Young people smiling together behind DJ equipment" width="1280" height="635" loading="eager" fetchPriority="high" /></figure>
     </section>
     <section className="editorial-container impact-summary" aria-label="Our work in brief"><div><strong>200+</strong><span>young people served</span></div><div><strong>Free</strong><span>programs for participating students</span></div><div><strong>St. Louis</strong><span>youth-led and community-based</span></div></section>
