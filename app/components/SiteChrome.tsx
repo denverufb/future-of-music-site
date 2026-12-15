@@ -27,6 +27,8 @@ export function SiteHeader({ active }: { active: NavKey }) {
           <NavDropdown label="Programs" current={active === "programs"}>
               <a href="/programs/dj">Youth DJ Program</a>
               <a href="/programs/mentorship/">Mentorship Program</a>
+              <a href="/parent-portal/">Family Portal</a>
+              <a href="/partner-portal/">Partner Portal</a>
           </NavDropdown>
           <a href="/blog" aria-current={active === "blog" ? "page" : undefined}>Blog</a>
         </nav>
@@ -44,6 +46,8 @@ export function SiteHeader({ active }: { active: NavKey }) {
             <span className="mobile-menu-label">Programs</span>
             <a href="/programs/dj">Youth DJ Program</a>
             <a href="/programs/mentorship/">Mentorship Program</a>
+            <a href="/parent-portal/">Family Portal</a>
+            <a href="/partner-portal/">Partner Portal</a>
             <a href="/blog">Blog</a>
           </nav>
         </details>
@@ -66,7 +70,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div><h3>Explore</h3><a href="/about">Our Story</a><a href="/team">Our Team</a><a href="/programs/dj">Youth DJ Program</a><a href="/programs/mentorship/">Mentorship</a><a href="/blog">Blog</a></div>
-        <div><h3>Get involved</h3><a href="/programs/dj/#registration">DJ class registration</a><a href="/programs/mentorship/#apply">Mentorship application</a><a href="/donate">Donate</a><a href="/mentorship/">Mentorship portal ↗</a><h3 className="footer-contact-heading">Contact</h3><a href="mailto:info@fomusic.org">info@fomusic.org</a><a href="https://app.candid.org/profile/16383723/future-of-music-33-4753021/" {...external}>Candid transparency profile</a></div>
+        <div><h3>Get involved</h3><a href="/programs/dj/#registration">DJ class registration</a><a href="/programs/mentorship/#apply">Mentorship application</a><a href="/donate">Donate</a><a href="/mentorship/">Mentorship portal ↗</a><a href="/parent-portal/">Family portal</a><a href="/partner-portal/">Partner portal</a><h3 className="footer-contact-heading">Contact</h3><a href="mailto:info@fomusic.org">info@fomusic.org</a><a href="https://app.candid.org/profile/16383723/future-of-music-33-4753021/" {...external}>Candid transparency profile</a></div>
       </div>
       <div className="footer-bottom"><p>St. Louis, Missouri · 501(c)(3) nonprofit · EIN 33-4753021</p><p>© 2026 Future of Music</p><a className="footer-tracker" href="/administration-hub/">Administration Hub ↗</a></div>
     </footer>

@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.grants.json",
+  "include": ["next-env.d.ts", "app/partner-portal/**/*.ts", "app/partner-portal/**/*.tsx", "app/portal-preview/**/*.ts", "app/portal-preview/**/*.tsx"]
+}

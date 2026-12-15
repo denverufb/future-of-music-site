@@ -1,0 +1,51 @@
+"use client";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { getClient } from "./client";
+import type { Site, Student } from "./program-model";
+import styles from "./tracker.module.css";
+import family from "./parent-admin.module.css";
+
+type ParentRequest = { id:string; parent_name:string; parent_email:string; requested_student_name:string; student_id:string|null; status:"pending"|"approved"|"declined"|"revoked"; created_at:string };
+type Post = { id:string; title:string; body:string; category:"News"|"Showcase"|"Program"; audience:"families"|"partners"|"both"; site_id:string|null; event_date:string|null; event_time:string; location:string; published:boolean; updated_at:string };
+function message(error:unknown) { return (error as {message?:string})?.message || "Could not complete that action. Please try again."; }
+
+export default function ParentAdmin({ students, sites }: { students: Student[]; sites: Site[] }) {
+  const [requests,setRequests]=useState<ParentRequest[]>([]),[posts,setPosts]=useState<Post[]>([]),[editing,setEditing]=useState<Post|null>(null);
+  const [choices,setChoices]=useState<Record<string,string>>({}),[verified,setVerified]=useState<Record<string,boolean>>({});
+  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+  const load=useCallback(async()=>{setLoading(true);try{const [a,b]=await Promise.all([getClient().from("program_parent_requests").select("id,parent_name,parent_email,requested_student_name,student_id,status,created_at").order("created_at",{ascending:false}),getClient().from("program_parent_news").select("*").order("created_at",{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;setRequests((a.data||[]) as ParentRequest[]);setPosts((b.data||[]) as Post[]);}catch(issue){setError(message(issue));}finally{setLoading(false);}},[]);
+  useEffect(()=>{void load();},[load]);
+  async function review(request:ParentRequest,action:"approve"|"decline"|"revoke"){
+    if(busy)return;
+    const chosen=choices[request.id]||"";
+    if(action==="approve"&&(!chosen||!verified[request.id])){setError("Choose the student and confirm that you verified this adult is authorized.");return;}
+    if(!window.confirm(action==="approve"?"Grant this verified parent access to the selected student's program and survey status?":action==="revoke"?"Remove this parent’s access to this student?":"Decline this connection request?"))return;
+    setBusy(true);setError("");setNotice("");
+    try{const {error:issue}=await getClient().rpc("program_parent_review",{request_input:request.id,student_input:action==="approve"?chosen:null,action_input:action});if(issue)throw issue;await load();setNotice(action==="approve"?"Connection approved. The parent can see the profile after refreshing.":action==="revoke"?"Access removed.":"Request declined.");}catch(issue){setError(message(issue));}finally{setBusy(false);}
+  }
+  async function savePost(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(busy)return;const form=event.currentTarget,values=new FormData(form);
+    const title=String(values.get("title")||"").trim(),body=String(values.get("body")||"").trim(),eventDate=String(values.get("event_date")||""),eventTime=String(values.get("event_time")||"");
+    if(!title||!body){setError("Add a title and message.");return;}if(eventTime&&!eventDate){setError("Add an event date when entering a time.");return;}
+    const record={title,body,category:String(values.get("category")||"News"),audience:String(values.get("audience")||"families"),site_id:String(values.get("site_id")||"")||null,event_date:eventDate||null,event_time:eventTime,location:String(values.get("location")||"").trim(),published:values.get("published")==="on",updated_at:new Date().toISOString()};
+    setBusy(true);setError("");setNotice("");
+    try{const query=editing?getClient().from("program_parent_news").update(record).eq("id",editing.id).eq("updated_at",editing.updated_at):getClient().from("program_parent_news").insert(record);const {data,error:issue}=await query.select("id").maybeSingle();if(issue)throw issue;if(!data)throw Error("This update changed. Refresh and try again.");setEditing(null);form.reset();await load();setNotice(record.published?"Update published to the selected audience.":"Draft saved. It will not be visible until published.");}catch(issue){setError(message(issue));}finally{setBusy(false);}
+  }
+  async function changeVisibility(post:Post){if(busy)return;setBusy(true);setError("");setNotice("");try{const {data,error:issue}=await getClient().from("program_parent_news").update({published:!post.published,updated_at:new Date().toISOString()}).eq("id",post.id).eq("updated_at",post.updated_at).select("id").maybeSingle();if(issue)throw issue;if(!data)throw Error("This update changed. Refresh and try again.");await load();setNotice(post.published?"Update unpublished.":"Update published.");}catch(issue){setError(message(issue));}finally{setBusy(false);}}
+
+  return <div className={family.workspace}>
+    <div className={styles.sectionTitle}><div><h3>Family portal & updates</h3><p>Review parent connections and share news with families or partners.</p></div><button type="button" disabled={busy||loading} onClick={()=>void load()}>Refresh</button></div>
+    {error&&<p className={styles.error} role="alert">{error}</p>}{notice&&<p className={styles.notice} role="status">{notice}</p>}{loading&&<p role="status">Loading family portal…</p>}
+    <section className={family.section}><h3>Parent connection requests</h3><p>Before approving, independently confirm that the adult is the student’s parent or authorized guardian. A matching name alone is not verification.</p>
+      {requests.length?requests.map(request=><article className={family.request} key={request.id}><div className={family.requestHead}><div><strong>{request.parent_name}</strong><span>{request.parent_email}</span><span>Requested student: {request.requested_student_name}</span></div><b>{request.status==="pending"?"Needs review":request.status==="approved"?"Approved":request.status==="declined"?"Declined":"Access removed"}</b></div>
+        {request.status==="pending"&&<div className={family.review}><label>Match to student<select value={choices[request.id]||""} onChange={event=>setChoices(old=>({...old,[request.id]:event.target.value}))}><option value="">Select a student</option>{students.filter(student=>student.active).sort((a,b)=>a.name.localeCompare(b.name)).map(student=><option key={student.id} value={student.id}>{student.name} · {sites.find(site=>site.id===student.site_id)?.name||"Site not found"}</option>)}</select></label><label className={family.check}><input type="checkbox" checked={Boolean(verified[request.id])} onChange={event=>setVerified(old=>({...old,[request.id]:event.target.checked}))}/> I independently verified this person is authorized for this student.</label><div className={family.actions}><button className={styles.primary} disabled={busy} onClick={()=>void review(request,"approve")}>Approve connection</button><button disabled={busy} onClick={()=>void review(request,"decline")}>Decline</button></div></div>}
+        {request.status==="approved"&&<div className={family.actions}><span>Connected to: {students.find(student=>student.id===request.student_id)?.name||"Student unavailable"}</span><button disabled={busy} onClick={()=>void review(request,"revoke")}>Remove access</button></div>}
+      </article>):!loading&&<p>No connection requests yet.</p>}
+    </section>
+    <section className={family.section}><h3>{editing?"Edit update":"Create an update"}</h3><p>Choose the audience and program site. Please don’t include individual students’ private information in a shared update.</p><form key={editing?.id||"new"} className={family.form} onSubmit={event=>void savePost(event)}>
+      <label>Title<input name="title" required maxLength={200} defaultValue={editing?.title||""}/></label><label>Type<select name="category" defaultValue={editing?.category||"News"}><option>News</option><option>Showcase</option><option>Program</option></select></label><label>Audience<select name="audience" defaultValue={editing?.audience||"families"}><option value="families">Approved families</option><option value="partners">Approved partners</option><option value="both">Families and partners</option></select></label><label>Program site<select name="site_id" defaultValue={editing?.site_id||""}><option value="">All sites</option>{sites.filter(site=>site.active!==false||site.id===editing?.site_id).map(site=><option key={site.id} value={site.id}>{site.name} · {site.program}</option>)}</select></label>
+      <label className={family.full}>Message<textarea name="body" required maxLength={5000} rows={5} defaultValue={editing?.body||""}/></label><label>Event date (if applicable)<input name="event_date" type="date" defaultValue={editing?.event_date||""}/></label><label>Event time, Central (if applicable)<input name="event_time" type="time" defaultValue={editing?.event_time||""}/></label><label>Location (if applicable)<input name="location" maxLength={200} defaultValue={editing?.location||""}/></label><label className={family.check}><input name="published" type="checkbox" defaultChecked={editing?.published??false}/> Publish to the selected audience now</label><div className={family.actions}><button className={styles.primary} disabled={busy}>Save update</button>{editing&&<button type="button" onClick={()=>setEditing(null)}>Cancel editing</button>}</div>
+    </form></section>
+    <section className={family.section}><h3>Updates</h3>{posts.length?posts.map(post=><article className={family.post} key={post.id}><div><strong>{post.title}</strong><span>{post.category} · {post.published?"Published":"Draft"} · {post.audience||"families"} · {post.site_id?sites.find(site=>site.id===post.site_id)?.name||"Site unavailable":"All sites"}</span></div><div className={family.actions}><button onClick={()=>setEditing(post)}>Edit</button><button disabled={busy} onClick={()=>void changeVisibility(post)}>{post.published?"Unpublish":"Publish"}</button></div></article>):!loading&&<p>No updates yet.</p>}</section>
+  </div>;
+}
