@@ -19,10 +19,16 @@ test("the estimator handles gifts without inventing partial students or live pro
 
 test("the campaign connects the donation page to the requested giving form", async () => {
   const page = await readFile(new URL("../app/20/page.tsx",import.meta.url),"utf8");
-  const calculator = await readFile(new URL("../app/20/ImpactCalculator.tsx",import.meta.url),"utf8");
+  const embed = await readFile(new URL("../app/donate/ZeffyEmbed.tsx",import.meta.url),"utf8");
+  const css = await readFile(new URL("../app/20/campaign.module.css",import.meta.url),"utf8");
   const donation = await readFile(new URL("../app/donate/page.tsx",import.meta.url),"utf8");
   assert.match(page, /https:\/\/www\.zeffy\.com\/en-US\/donation-form\/future-of-music/);
   assert.match(page, /not a live fundraising total/);
-  assert.match(calculator, /doesn’t track gifts or transfer your amount/);
+  assert.match(page, /<ZeffyEmbed\s*\/>/);
+  assert.match(embed, /data-form-url="\/embed\/donation-form\/future-of-music"/);
+  assert.doesNotMatch(page, /<ImpactCalculator/);
+  assert.match(page, /open it on Zeffy/);
+  assert.match(page, /Open the secure donation form/);
+  assert.match(css, /max-width:600px/);
   assert.match(donation, /href="\/20\/"/);
 });
