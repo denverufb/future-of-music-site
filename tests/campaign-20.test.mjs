@@ -27,8 +27,7 @@ test("the campaign connects the donation page to the requested giving form", asy
   assert.match(page, /<ZeffyEmbed\s*\/>/);
   assert.match(embed, /data-form-url="\/embed\/donation-form\/future-of-music"/);
   assert.doesNotMatch(page, /<ImpactCalculator/);
-  assert.match(page, /open it on Zeffy/);
-  assert.match(page, /Open the secure donation form/);
-  assert.match(css, /max-width:600px/);
+  assert.match(page, /Open it securely on Zeffy/);
+  assert.doesNotMatch(css, /zeffy-embed-shell\)\s*\{\s*display\s*:\s*none/);
   assert.match(donation, /href="\/20\/"/);
 });

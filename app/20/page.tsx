@@ -27,10 +27,9 @@ export default function TwentyForTwentyPage() {
         <p className={styles.eyebrow}>Make a difference</p>
         <h2>Give to 20 for 20</h2>
         <p>Choose an amount to help young people access free music education.</p>
+        <p className={styles.giveFallback}>Having trouble viewing the form? <a href={donateUrl} {...external}>Open it securely on Zeffy</a>.</p>
         <ZeffyEmbed />
-        <a className={styles.mobileGive} href={donateUrl} {...external}>Open the secure donation form</a>
-        <p className={styles.mobileGiveNote}>On phones, the form opens on Zeffy so all its fields are easy to use.</p>
-        <p className={styles.giveFallback}>Secure donations are processed by Zeffy. If the form doesn’t load, <a href={donateUrl} {...external}>open it on Zeffy</a>.</p>
+        <p className={styles.giveFallback}>Secure donations are processed by Zeffy.</p>
       </div>
     </section>
 

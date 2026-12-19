@@ -15,7 +15,6 @@
 .giveColumn :global(.zeffy-embed-shell) iframe{max-width:100%}
 .giveColumn .giveFallback{font-size:.85rem;line-height:1.55;color:#5e5859;margin:18px 0 0}
 .giveFallback a{color:#714a20;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.mobileGive,.giveColumn .mobileGiveNote{display:none}
 .hero{display:grid;grid-template-columns:1fr 1fr;background:#242331;color:#fff;min-height:570px}
 .heroCopy{padding:clamp(44px,6vw,88px) clamp(26px,5.8vw,90px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .eyebrow,.eyebrowLight{font-size:.8rem;line-height:1.4;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin:0 0 18px}
@@ -57,5 +56,4 @@
 @media(max-width:850px){.hero{grid-template-columns:1fr}.heroCopy{padding:48px 24px}.heroPhoto{min-height:340px}.goalStrip{grid-template-columns:1fr 1fr}.goalStrip div:nth-child(2){border-right:0}.goalStrip div:nth-child(-n+2){border-bottom:1px solid #ded8cd}.goalStrip div:nth-child(3){padding-left:0}.intro,.calculatorSection,.goalHeading,.experience,.finalCall{grid-template-columns:1fr}.calculatorSection{gap:24px;padding:32px 24px}.goalHeading{gap:18px}.experience{gap:30px}.finalCall{gap:25px}}
 @media(max-width:520px){.hero h1{font-size:clamp(2.75rem,11vw,3.6rem)}.heroLead{font-size:1rem}.heroPhoto{min-height:260px}.goalStrip{padding:0 20px}.goalStrip div{padding:18px 12px}.goalStrip strong{font-size:1.7rem}.intro,.calculatorSection,.goalSection,.experience{width:calc(100% - 40px)}.calculatorSection{padding:25px 20px}.calculator{padding:20px}.presets{grid-template-columns:1fr 1fr}.goalMath{display:grid;grid-template-columns:1fr 1fr;gap:15px}.goalMath>div{text-align:center}.goalMath .mathSign{display:none}.goalMath>div:nth-of-type(n+3){padding-top:12px;border-top:1px solid #d7cfc1}.goalMath strong{font-size:2.2rem}.experience img{height:300px}.finalCall{padding:50px 20px}}
 @media(max-width:850px){.opening{grid-template-columns:1fr;gap:24px}.openingPhoto{height:300px}.giveColumn{scroll-margin-top:90px}}
-@media(max-width:600px){.giveColumn :global(.zeffy-embed-shell){display:none}.mobileGive{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:22px;padding:12px 16px;background:#242331;color:#fff;text-align:center;text-decoration:none;font-weight:700}.giveColumn .mobileGiveNote{display:block;color:#5e5859;font-size:.85rem;line-height:1.5;margin:14px 0 0}.giveColumn .giveFallback{display:none}}
 @media(max-width:520px){.opening{width:calc(100% - 40px);padding:24px 0 40px}.opening .heroCopy{padding:30px 24px}.opening h1{font-size:clamp(2.6rem,10vw,3.5rem)}.openingPhoto{height:240px}.giveColumn{padding:20px}}
