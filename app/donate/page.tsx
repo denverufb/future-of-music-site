@@ -27,7 +27,7 @@ export default function DonatePage() {
           <div className={styles.formHeading}>
             <p className={styles.formKicker}>Make an opportunity possible</p>
             <h2>Give to Future of Music</h2>
-            <p>Choose an amount that feels right for you. To join 20 for 20, enter $20 in the donation amount field.</p>
+            <p>Choose an amount that feels right for you, or <a href="/20/">explore the 20 for 20 campaign</a>.</p>
           </div>
           <ZeffyEmbed />
           <a className={styles.mobileFormLink} href="https://www.zeffy.com/embed/donation-form/future-of-music" {...external}>Open the secure donation form</a>
@@ -47,7 +47,7 @@ export default function DonatePage() {
 
     <section className={styles.campaign} aria-labelledby="campaign-title">
       <div className={styles.campaignInner}>
-        <div><p className={styles.campaignKicker}>The 20 for 20 campaign</p><h2 id="campaign-title">Fund a class together.</h2><p>When 20 people give $20, together they could help bring a free four-week DJ program to a class of approximately 20 students at a school.</p><a href="#give">Join the 20 for 20 campaign</a><p className={styles.estimate}>Based on an estimated $20 per student in a class of 20. Actual program costs and class sizes may vary. Donations support Future of Music’s programs.</p></div>
+        <div><p className={styles.campaignKicker}>The 20 for 20 campaign</p><h2 id="campaign-title">Fund a class together.</h2><p>When 20 people give $20, together they could help bring a free four-week DJ program to a class of approximately 20 students. Our goal is to support two school programs.</p><a href="/20/">Explore the 20 for 20 campaign</a><p className={styles.estimate}>Based on an estimated $20 per student in a class of 20. Actual program costs and class sizes may vary. Donations support Future of Music’s programs.</p></div>
         <div className={styles.campaignMath} aria-label="20 gifts of 20 dollars equals 400 dollars"><div><strong>20</strong><span>people</span></div><b aria-hidden="true">×</b><div><strong>$20</strong><span>each</span></div><b aria-hidden="true">=</b><div><strong>$400</strong><span>together</span></div></div>
       </div>
     </section>

@@ -17,6 +17,7 @@
 .formArea .formKicker{margin:0 0 8px;color:#805522;font-size:.75rem;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
 .donationSection .formHeading h2{margin:0 0 9px;color:#242331;font-size:clamp(1.65rem,2.3vw,2.1rem);line-height:1.18}
 .donationSection .formHeading p:not(.formKicker),.donationSection .fallback{margin:0;color:#5d565b;font-size:.92rem;line-height:1.55}
+.formHeading a{color:#714a20;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .donationSection .fallback{margin-top:16px;font-size:.85rem}
 .mobileFormLink,.donationSection .mobileTrust{display:none}
 .fallback a,.studentImpact a,.closing a:not(.giveLink){color:#714a20;font-weight:700;text-decoration:underline;text-underline-offset:4px}
